@@ -87,7 +87,8 @@ h1,h2,h3,p{margin:0}
 .hd{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:10px}
 .hd .h{margin:0}
 .hrow{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
-.big{font:600 56px/1 var(--f-body);letter-spacing:-.025em;margin-top:8px}
+.big{font:600 56px/1 var(--f-body);letter-spacing:-.025em;margin-top:8px;overflow-wrap:anywhere}
+.hrow>div:first-child{min-width:0}.hrow>.pill{flex-shrink:0}
 .big .u{font:500 15px var(--f-body);color:var(--muted);margin-left:8px;letter-spacing:0}
 .eq{font-size:13.5px;color:var(--muted);margin-top:4px}
 .pill{display:inline-flex;align-items:center;padding:3px 10px;border-radius:6px;font-size:12.5px;font-weight:600;white-space:nowrap}
@@ -193,6 +194,15 @@ h1,h2,h3,p{margin:0}
 .tbl td{padding:9px 8px;border-top:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .tbl th:first-child,.tbl td:first-child{text-align:left;position:sticky;left:0;background:var(--surface);padding-left:0}
 .tbl tr.tot td{font-weight:600}
+.lh-cards{display:none}
+.lh-card{border-top:1px solid var(--line);padding:11px 0}
+.lh-card:first-child{border-top:0}
+.lh-card.tot{border-top:2px solid var(--fg)}
+.lh-card h3{font-size:14.5px;font-weight:600;margin:0 0 6px}
+.lh-card dl{display:grid;grid-template-columns:1fr auto;gap:4px 12px;margin:0;font-size:13.5px;font-variant-numeric:tabular-nums}
+.lh-card dt{color:var(--muted)}
+.lh-card dd{margin:0;text-align:right}
+@media (max-width:519px){.lh-wide{display:none}.lh-cards{display:block}}
 .dim{color:var(--muted)}
 .ledger{width:100%;border-collapse:collapse;font-size:14.5px;margin-top:14px}
 .ledger td{padding:9px 0;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
@@ -233,7 +243,7 @@ h1,h2,h3,p{margin:0}
 .dpy{display:grid;grid-template-columns:160px 1fr;gap:12px;align-items:start}
 .dpy svg{width:100%;height:auto;display:block}
 .dpy-c{font:600 18px var(--f-body);fill:var(--fg);font-variant-numeric:tabular-nums}
-.dpy-cs{font:600 9px var(--f-body);letter-spacing:.12em;fill:var(--muted)}
+.dpy-cs{font:600 11px var(--f-body);letter-spacing:.08em;fill:var(--muted)}
 .dpy-leg{display:grid;gap:12px}
 .dpy-l{display:grid;grid-template-columns:9px 1fr;column-gap:9px;row-gap:1px;align-items:center}
 .dpy-d{grid-row:1;width:9px;height:9px;border-radius:50%}
@@ -2310,7 +2320,7 @@ function rbar(x,y,w,h,r){r=Math.min(r,h,w/2);if(!(h>0))return '';var f=function(
 function cvWrap(id,svg,aria){return '<div class="cv" data-ch="'+id+'" tabindex="0" role="group" aria-label="'+esc(aria)+' Oklarla gezinebilirsiniz.">'+svg+'<div class="cv-tip" hidden></div></div>'}
 var LG={
   stok:'<span><i class="l bg-stok"></i>Stok</span>',
-  alimT:'<span><svg width="11" height="10" viewBox="0 0 11 10" aria-hidden="true" style="margin-right:6px"><path d="M5.5.5L10.5 9.5H.5z" fill="var(--c-alim)"/></svg>Alım</span>',
+  alimT:'<span><svg width="14" height="12" viewBox="0 0 14 12" aria-hidden="true" style="margin-right:6px"><path d="M7 .5L13.5 11.5H.5z" fill="var(--c-alim)"/></svg>Alım</span>',
   crit:'<span><i class="l" style="background:var(--danger)"></i>Kritik seviye</span>',
   alim:'<span><i class="bg-alim"></i>Alım</span>',
   kul:'<span><i class="bg-kullanim"></i>Kullanım</span>',
@@ -2399,7 +2409,7 @@ function stockChart(id,ser,p,crit,aria){
     if(b.trIn)rows.push(['Transfer giriş',fmt(b.trIn)+u,'bg-transfer']);
     if(b.trOut)rows.push(['Transfer çıkış',fmt(b.trOut)+u,'bg-transfer']);
     items.push({x:X(i),y:Y(b.bal),title:dshort(b.d),rows:rows});
-    if(b.alim>0){var x=X(i),y=Y(b.bal);tri+='<path class="tri" d="M'+x.toFixed(1)+' '+(y-6).toFixed(1)+'L'+(x+5.5).toFixed(1)+' '+(y+4).toFixed(1)+'H'+(x-5.5).toFixed(1)+'Z"/>'}
+    if(b.alim>0){var x=X(i),y=Y(b.bal);tri+='<path class="tri" d="M'+x.toFixed(1)+' '+(y-8).toFixed(1)+'L'+(x+7).toFixed(1)+' '+(y+5).toFixed(1)+'H'+(x-7).toFixed(1)+'Z"/>'}
   });
   CH[id]={W:W,items:items};
   var last=ser[n-1],ly=Y(last.bal);
@@ -2662,6 +2672,11 @@ function viewAll(){
   var chips='<div class="chips" style="margin-bottom:12px">'+chip('af','all','Tümü',f==='all')+S.products.map(function(p){return chip('af',p.id,esc(p.name),f===p.id)}).join('')+chip('af','gaz','Gaz klor',f==='gaz')+'</div>';
   return '<input type="search" class="srch" data-s="q" placeholder="Ara: not, depo, tüp seri no, tarih…" autocomplete="off" autocapitalize="off" value="'+esc(U.q||'')+'" aria-label="Kayıtlarda ara">'+chips+'<div id="allres">'+allResults()+'</div>';
 }
+function lhCards(rows,tt,cell){
+  var one=function(name,x,tot){return '<div class="lh-card'+(tot?' tot':'')+'"><h3>'+name+'</h3><dl>'+[['Devreden',cell(x.open)],['Giriş',cell(x.giris)],['Kullanım',cell(x.kul)],['Çıkış',cell(x.trOut)],['Sayım',cell(x.net,true)]].map(function(r){return '<dt>'+r[0]+'</dt><dd>'+r[1]+'</dd>'}).join('')+'<dt><b>Dönem sonu</b></dt><dd><b>'+fmt(x.end)+'</b></dd></dl></div>'};
+  var act=rows.filter(function(x){return Math.abs(x.open)+Math.abs(x.giris)+Math.abs(x.kul)+Math.abs(x.trOut)+Math.abs(x.net)+Math.abs(x.end)>0.001}),idle=rows.length-act.length;
+  return '<div class="lh-cards">'+act.map(function(x){return one(esc(x.name),x,false)}).join('')+(idle?'<p class="note-s">Bu dönemde hareketi olmayan '+idle+' konum listelenmedi.</p>':'')+one('Toplam',{open:tt.open,giris:tt.giris-tt.trOut,kul:tt.kul,trOut:0,net:tt.net,end:tt.end},true)+'</div>';
+}
 function viewRapor(){
   var p=curP(),R=U.r,range=periodRange(R.period,R.anchor),today=todayISO(),loc=p.multi?R.loc:'all',u=' '+p.unit;
   var a=agg(p.id,range,loc),prr=periodRange(R.period,shiftAnchor(R.period,R.anchor,-1)),pa=agg(p.id,prr,loc),complete=range.e<=today;
@@ -2674,7 +2689,10 @@ function viewRapor(){
   if(p.multi)h+='<div class="field" style="margin:0 0 12px"><label for="rLoc">Konum</label><select id="rLoc"><option value="all">Tüm konumlar</option>'+S.locations.map(function(l){return '<option value="'+l.id+'"'+(R.loc===l.id?' selected':'')+'>'+esc(l.name)+'</option>'}).join('')+'</select></div>';
   var tile=function(l,v,sub){var tn=/^Alım/.test(l)?'alim':/^Kullanım/.test(l)?'kullanim':/ransfer/.test(l)?'transfer':'degisim';return '<div class="tile t-'+tn+'"><span class="ico">'+ic(TONEIC[tn],16)+'</span><small>'+l+'</small><b>'+v+'</b><span>'+sub+'</span></div>'};
   h+='<div class="selhd"><button type="button" class="link" data-a="rpdf">PDF olarak yazdır</button><button type="button" class="link" data-a="sumshare">Özeti mesaj olarak paylaş</button></div>';
-  h+='<div class="stack" style="padding-top:0"><div class="tiles">'+
+  var sB=balances(p.id),stTot=loc==='all'?sum(sB):(sB[loc]||0),stLow=loc==='all'&&p.min>0&&stTot<p.min,stTone=stTot<=0?'kritik':stLow?'kullanim':'alim',stTxt=stTot<=0?'Stok yok':stLow?'Kritik seviyenin altında':'Yeterli',stCv=avg>0&&stTot>0?Math.round(stTot/avg):null;
+  var stHTML='<section class="card hero-st t-'+stTone+'" style="--pc:'+colOf(p.id)+'"><div class="hrow"><div><p class="h">Şu anki stok'+(scope?' · '+esc(scope):'')+'</p><div class="big">'+fmt(stTot)+'<span class="u">'+esc(p.unit)+'</span></div>'+(p.kg&&stTot>0?'<p class="eq">≈ '+fmt(stTot*p.kg)+' kg</p>':'')+'</div><span class="pill '+(stTone==='alim'?'ok':stTone==='kullanim'?'warn':'bad')+'">'+stTxt+'</span></div>'+
+    (loc==='all'&&p.min?meter(stTot,p.min,peakOf(p.id),stLow||stTot<=0?'kritik':'degisim')+'<p class="cover">Kritik seviye '+fmt(p.min)+' '+esc(p.unit)+'.'+(stCv!=null?' Bu dönemin kullanım hızıyla yaklaşık '+stCv+' gün yeter.':'')+'</p>':(stCv!=null?'<p class="cover">Bu dönemin kullanım hızıyla yaklaşık '+stCv+' gün yeter.</p>':''))+'</section>';
+  h+='<div class="stack" style="padding-top:0">'+stHTML+'<div class="tiles">'+
     tile('Alım',fmt(a.alim),esc(p.unit)+' · '+dlt(a.alim,pa.alim,complete))+
     tile('Kullanım',fmt(a.kul),esc(p.unit)+' · '+dlt(a.kul,pa.kul,complete))+
     tile('Günlük ort. kullanım',fmt(Math.round(avg*100)/100),esc(p.unit)+' / gün · '+(pavg>0?dlt(avg,pavg,true):'önceki dönem yok'))+
@@ -2691,7 +2709,7 @@ function viewRapor(){
   var led=[['=','Devreden stok',a.open,0]];
   S2.slice(1,-1).forEach(function(s){led.push([s.dir>0?'+':'−',s.lab.replace('\n',' '),s.v,0])});
   led.push(['=',complete?'Dönem sonu stok':'Şu anki stok',a.end,1]);
-  h+='<section class="card">'+ch('Stok köprüsü','Dönem başı stoğa girişler eklenir, çıkışlar düşülür. Sonuç, dönem sonu stoğudur.','degisim','rapor',scope?'<span class="muted" style="font-size:12.5px">'+esc(scope)+'</span>':'')+
+  h+='<section class="card">'+ch('Stok nasıl değişti','Dönem başı stoğa girişler eklenir, çıkışlar düşülür. Sonuç, dönem sonu stoğudur.','degisim','rapor',scope?'<span class="muted" style="font-size:12.5px">'+esc(scope)+'</span>':'')+
     bridgeChart('br',S2,p.unit,range.label+' stok köprüsü.')+
     '<table class="ledger"><tbody>'+led.map(function(r){return '<tr'+(r[3]?' class="sum"':'')+'><td>'+r[0]+'</td><td>'+esc(r[1])+'</td><td>'+fmt(r[2])+'</td></tr>'}).join('')+'</tbody></table></section>';
   /* seyir ya da aylık */
@@ -2700,9 +2718,9 @@ function viewRapor(){
     h+='<section class="card">'+ch('Aylık alım ve kullanım','Her ay ne kadar alındı, ne kadar kullanıldı. Çizgi, aylık ortalama kullanım.','alim','alim')+''+lgd(['alim','kul','avg'])+monthBars('mb',months,p,range.label+' aylık alım ve kullanım.')+'</section>';
     h+='<section class="card">'+ch('Aylık ortalama günlük kullanım','Ay toplamı, ayın gün sayısına bölünür. Aylar eşit koşulda karşılaştırılır.','kullanim','kullanim')+dayAvgBars('dav',months,p,range.label+' aylık ortalama günlük kullanım.')+'</section>';
     var live=months.filter(function(m){return m.s<=today}),other=live.some(function(m){return Math.abs(m.a.end-m.a.open-m.a.alim+m.a.kul)>0.001});
-    h+='<section class="card">'+ch('Aylık özet','Devreden + alım − kullanım ± diğer = ay sonu stoğu','degisim','rapor')+'<div class="tablewrap"><table class="tbl" style="min-width:0"><thead><tr><th>Ay</th><th>Devreden</th><th>Alım</th><th>Kullanım</th><th>Gün ort.</th>'+(other?'<th>Diğer</th>':'')+'<th>Ay sonu</th></tr></thead><tbody>'+
-      live.map(function(m,i){var x=m.a,o=x.end-x.open-x.alim+x.kul;return '<tr><td>'+MONTHS[i]+'</td><td>'+fmt(x.open)+'</td><td>'+(x.alim?fmt(x.alim):'<span class="dim">–</span>')+'</td><td>'+(x.kul?fmt(x.kul):'<span class="dim">–</span>')+'</td><td>'+(x.kul&&x.days?fmt(Math.round(x.kul/x.days*100)/100):'<span class="dim">–</span>')+'</td>'+(other?'<td>'+(Math.abs(o)<0.001?'<span class="dim">–</span>':(o>0?'+':'−')+fmt(Math.abs(o)))+'</td>':'')+'<td><b>'+fmt(x.end)+'</b></td></tr>'}).join('')+
-      '<tr class="tot"><td>Yıl</td><td>'+fmt(a.open)+'</td><td>'+fmt(a.alim)+'</td><td>'+fmt(a.kul)+'</td><td>'+(a.days?fmt(Math.round(a.kul/a.days*100)/100):'')+'</td>'+(other?'<td></td>':'')+'<td>'+fmt(a.end)+'</td></tr></tbody></table></div>'+(other?'<p class="note-s">Diğer: transfer ve sayım düzeltmelerinin toplamı.</p>':'')+'</section>';
+    h+='<section class="card">'+ch('Aylık özet','Devreden + alım − kullanım ± diğer = ay sonu stoğu','degisim','rapor')+'<div class="tablewrap"><table class="tbl" style="min-width:0"><thead><tr><th>Ay</th><th>Devreden</th><th>Alım</th><th>Kullanım</th>'+(other?'<th>Diğer</th>':'')+'<th>Ay sonu</th></tr></thead><tbody>'+
+      live.map(function(m,i){var x=m.a,o=x.end-x.open-x.alim+x.kul;return '<tr><td>'+MONTHS[i]+'</td><td>'+fmt(x.open)+'</td><td>'+(x.alim?fmt(x.alim):'<span class="dim">–</span>')+'</td><td>'+(x.kul?fmt(x.kul):'<span class="dim">–</span>')+'</td>'+(other?'<td>'+(Math.abs(o)<0.001?'<span class="dim">–</span>':(o>0?'+':'−')+fmt(Math.abs(o)))+'</td>':'')+'<td><b>'+fmt(x.end)+'</b></td></tr>'}).join('')+
+      '<tr class="tot"><td>Yıl</td><td>'+fmt(a.open)+'</td><td>'+fmt(a.alim)+'</td><td>'+fmt(a.kul)+'</td>'+(other?'<td></td>':'')+'<td>'+fmt(a.end)+'</td></tr></tbody></table></div>'+(other?'<p class="note-s">Diğer: transfer ve sayım düzeltmelerinin toplamı.</p>':'')+'</section>';
   }else{
     var ser=dailySeries(p.id,loc,range.s,range.e);
     h+='<section class="card">'+ch('Stok seyri','Dönem boyunca günlük stok. Üçgenler alım günleri.','degisim','ozet')+lgd(p.min>0&&loc==='all'?['stok','alimT','crit']:['stok','alimT'])+stockChart('rs',ser,p,loc==='all',range.label+' günlük stok seyri.')+'</section>';
@@ -2718,7 +2736,7 @@ function viewRapor(){
     kv('En düşük stok',mn?fmt(mn.bal)+'<span class="u">'+esc(p.unit)+'</span>':'–',mn?esc(dshort(mn.d))+(below>0?' · kritik altı '+below+' gün':''):'')+
     kv('Alım',a.nAlim+'<span class="u">kayıt</span>',a.nAlim?'ortalama '+fmt(Math.round(a.alim/a.nAlim*10)/10)+u:'Alım yok')+
     kv('Alım aralığı',gap!=null?'~'+gap+'<span class="u">günde bir</span>':'–',gap!=null?alD.length+' alım günü':'En az iki alım günü gerekir')+
-    (lr?kv('En çok kullanan konum',esc(lr.n),fmt(lr.k)+u+' · %'+Math.round(lr.k/a.kul*100)):kv('Hareket sayısı',String(msF.length),'bu dönemde'))+
+    ((a.up||a.dn)?kv('Sayım farkı',(a.up-a.dn>0.001?'+':a.up-a.dn<-0.001?'−':'')+fmt(Math.abs(a.up-a.dn))+'<span class="u">'+esc(p.unit)+'</span>','fazla '+fmt(a.up)+' · eksik '+fmt(a.dn)+' '+esc(p.unit)):'')+(lr?kv('En çok kullanan konum',esc(lr.n),fmt(lr.k)+u+' · %'+Math.round(lr.k/a.kul*100)):kv('Hareket sayısı',String(msF.length),'bu dönemde'))+
     '</div></section>';
   /* konum analizi */
   if(p.multi&&loc==='all'){
@@ -2729,9 +2747,9 @@ function viewRapor(){
     var cell=function(v,sg){return Math.abs(v)<0.001?'<span class="dim">–</span>':(sg?(v>0?'+':'−')+fmt(Math.abs(v)):fmt(v))};
     var tt={open:0,giris:0,kul:0,trOut:0,net:0,end:0};
     rows.forEach(function(x){x.net=x.up-x.dn;Object.keys(tt).forEach(function(k){tt[k]+=x[k]})});
-    h+='<section class="card">'+ch('Konum hesabı','Devreden + giriş − kullanım − çıkış ± sayım = dönem sonu. Giriş; alım ve diğer depolardan gelen transferi içerir.','transfer','transfer')+'<div class="tablewrap"><table class="tbl"><thead><tr><th>Konum</th><th>Devreden</th><th>Giriş</th><th>Kullanım</th><th>Çıkış</th><th>Sayım</th><th>Dönem sonu</th></tr></thead><tbody>'+
+    h+='<section class="card">'+ch('Konum hesabı','Devreden + giriş − kullanım − çıkış ± sayım = dönem sonu. Giriş; alım ve diğer depolardan gelen transferi içerir.','transfer','transfer')+'<div class="tablewrap lh-wide"><table class="tbl"><thead><tr><th>Konum</th><th>Devreden</th><th>Giriş</th><th>Kullanım</th><th>Çıkış</th><th>Sayım</th><th>Dönem sonu</th></tr></thead><tbody>'+
       rows.map(function(x){return '<tr><td>'+esc(x.name)+'</td><td>'+cell(x.open)+'</td><td>'+cell(x.giris)+'</td><td>'+cell(x.kul)+'</td><td>'+cell(x.trOut)+'</td><td>'+cell(x.net,true)+'</td><td><b>'+fmt(x.end)+'</b></td></tr>'}).join('')+
-      '<tr class="tot"><td>Toplam</td><td>'+cell(tt.open)+'</td><td>'+cell(tt.giris-tt.trOut)+'</td><td>'+cell(tt.kul)+'</td><td>'+cell(0)+'</td><td>'+cell(tt.net,true)+'</td><td>'+fmt(tt.end)+'</td></tr></tbody></table></div><p class="note-s">Toplam satırında transferler birbirini götürür; girişte yalnızca alım kalır.</p></section>';
+      '<tr class="tot"><td>Toplam</td><td>'+cell(tt.open)+'</td><td>'+cell(tt.giris-tt.trOut)+'</td><td>'+cell(tt.kul)+'</td><td>'+cell(0)+'</td><td>'+cell(tt.net,true)+'</td><td>'+fmt(tt.end)+'</td></tr></tbody></table></div>'+lhCards(rows,tt,cell)+'<p class="note-s">Toplam satırında transferler birbirini götürür; girişte yalnızca alım kalır.</p></section>';
   }
   var types=p.multi?['alim','kullanim','transfer','duzeltme']:['alim','kullanim','duzeltme'];
   var list=sortMoves(msF).reverse(),shown=list.slice(0,R.limit);
@@ -3542,7 +3560,7 @@ function renderSheet(first){
 function closeSheet(){var s=U.sheet;if(s&&(s.kind==='dv'||s.kind==='tutview')&&s.back){U.sheet=s.back;renderSheet();return}U.sheet=null;renderSheet()}
 function err(msg){if(U.sheet)U.sheet.err=msg;var el=$('#f-err');if(el)el.textContent=msg}
 var toastT=null;
-var APP_VER='2026-12-05.46';
+var APP_VER='2026-12-07.47';
 var UNDO=null;
 function selbar(){
   try{
