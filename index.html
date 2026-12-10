@@ -1547,7 +1547,7 @@ function sheetTeslim(s,seg){
     field('Sözleşme tarihi','<input type="date" data-f="tSozlesme" value="'+esc(F.tSozlesme)+'">')+
     field('<span>Teslim tarihi</span>','<input type="date" data-f="date" value="'+esc(F.date)+'" max="'+todayISO()+'">'+dchips(F))+
     field('Evrak düzenleme tarihi','<input type="date" data-f="evrak" value="'+esc(F.evrak||F.date)+'">')+
-    field('Not (isteğe bağlı)','<input type="text" data-f="note" autocomplete="off" value="'+esc(F.note||'')+'">')+field('Yapan personel (isteğe bağlı)','<select data-f="byId">'+staffOpts(F.byId,F.byRaw)+'</select>');
+    field('Not (isteğe bağlı)','<input type="text" data-f="note" autocomplete="off" value="'+esc(F.note||'')+'">')+field('Yapan personel (isteğe bağlı)',staffChips(F.byIds,F.byRaw,F.byRawOn));
   if(F.id){
     h+=kantarBlock(F,p);
     if(rec)h+=tutSection(rec,'move',{noPrint:true});
@@ -3139,23 +3139,24 @@ function staffList(){return (S.staff||[]).filter(function(x){return x.active}).s
 function seedStaff(){return STAFF0.map(function(n,i){return {id:'s'+(i+1),name:n,active:true,nu:0,au:0}})}
 function keepStaff(next,prev){if(next&&!Array.isArray(next.staff))next.staff=(prev&&Array.isArray(prev.staff))?prev.staff:seedStaff();return next}
 function legacyBy(m){if(m.byId)return m.byId;if(!m.by)return '';var s=(S.staff||[]).find(function(x){return x.name===m.by});return s?s.id:''}
-function byOf(r){if(!r)return '';if(r.byId){var s=(S.staff||[]).find(function(x){return x.id===r.byId});if(s)return s.name+(s.active?'':' (ayrılmış)')}return r.by||''}
+function byOf(r){if(!r)return '';var ids=staffIdsOf(r);if(ids.length){var n=ids.map(function(id){var s=(S.staff||[]).find(function(x){return x.id===id});return s?s.name+(s.active?'':' (ayrılmış)'):''}).filter(Boolean);if(n.length)return n.join(', ')}return r.by||''}
 function identOf(r){return legacyBy(r)||(r.by?'raw:'+r.by:'')}
+function staffIdsOf(r){if(!r)return [];if(Array.isArray(r.byIds)&&r.byIds.length)return r.byIds.slice();var l=legacyBy(r);return l?[l]:[]}
 function applyBy(o,F){
-  if(F.byId==='__raw'){if(F.byRaw)o.by=F.byRaw;else delete o.by;delete o.byId;return}
-  var sp=F.byId?(S.staff||[]).find(function(x){return x.id===F.byId}):null;
-  if(sp){o.byId=sp.id;o.by=sp.name}else{delete o.byId;delete o.by}
+  var ids=(F.byIds||[]).filter(function(id){return (S.staff||[]).some(function(x){return x.id===id})});
+  if(ids.length){o.byIds=ids;o.byId=ids[0];o.by=ids.map(function(id){return (S.staff||[]).find(function(x){return x.id===id}).name}).join(', ');return}
+  delete o.byIds;delete o.byId;
+  if(F.byRaw&&F.byRawOn)o.by=F.byRaw;else delete o.by;
 }
-function staffOpts(curId,curRaw){
-  var a=staffList(),cur=curId&&curId!=='__raw'?(S.staff||[]).find(function(x){return x.id===curId}):null;
-  var o='<option value="">Seçilmedi</option>'+a.map(function(x){return '<option value="'+x.id+'"'+(curId===x.id?' selected':'')+'>'+esc(x.name)+'</option>'}).join('');
-  if(cur&&!cur.active)o+='<option value="'+cur.id+'" selected>'+esc(cur.name)+' (ayrılmış)</option>';
-  if(curRaw&&(!curId||curId==='__raw'))o+='<option value="__raw" selected>'+esc(curRaw)+' (eski kayıt)</option>';
-  return o;
+function staffChips(ids,raw,rawOn){
+  var cur=ids||[],list=staffList().concat((S.staff||[]).filter(function(x){return !x.active&&cur.indexOf(x.id)>=0}));
+  var h=list.map(function(x){return '<button type="button" class="chip" data-a="bytog" data-id="'+x.id+'" aria-pressed="'+(cur.indexOf(x.id)>=0)+'">'+esc(x.name)+(x.active?'':' (ayrılmış)')+'</button>'}).join('');
+  if(raw)h+='<button type="button" class="chip" data-a="bytograw" aria-pressed="'+(!!rawOn)+'">'+esc(raw)+' (eski kayıt)</button>';
+  return h?'<div class="chips" role="group" aria-label="Yapan personel">'+h+'</div>':'<p class="muted" style="font-size:13px;margin:0">Henüz personel yok. Ayarlar > Personel bölümünden ekleyin.</p>';
 }
 function staffSection(){
-  var on=staffList().map(function(x){return '<button type="button" class="row" data-a="staffedit" data-id="'+x.id+'"><span class="badge av-i" aria-hidden="true">'+esc(ini(x.name))+'</span><span class="rt"><b>'+esc(x.name)+'</b></span></button>'}).join('');
-  var off=(S.staff||[]).filter(function(x){return !x.active}).map(function(x){return '<button type="button" class="row" data-a="staffedit" data-id="'+x.id+'"><span class="rt"><b>'+esc(x.name)+'</b><small>Ayrıldı · eski kayıtlarda adı kalır</small></span></button>'}).join('');
+  var on=staffList().map(function(x){return '<button type="button" class="row" data-a="staffprof" data-id="'+x.id+'"><span class="badge av-i" aria-hidden="true">'+esc(ini(x.name))+'</span><span class="rt"><b>'+esc(x.name)+'</b></span></button>'}).join('');
+  var off=(S.staff||[]).filter(function(x){return !x.active}).map(function(x){return '<button type="button" class="row" data-a="staffprof" data-id="'+x.id+'"><span class="rt"><b>'+esc(x.name)+'</b><small>Ayrıldı · eski kayıtlarda adı kalır</small></span></button>'}).join('');
   return '<section class="card flush"><div class="hd" style="margin:12px 0 2px">'+secHd('Personel','box','var(--accent)')+'<button type="button" class="link" data-a="staffadd">Personel ekle</button></div><div class="list">'+(on||'<p class="muted" style="padding:8px 0">Aktif personel yok.</p>')+'</div>'+(off?'<p class="lbl" style="margin:10px 0 4px">Ayrılan personel</p><div class="list">'+off+'</div>':'')+'</section>';
 }
 function hasSetup(){return S.products.length>0&&S.locations.length>0}
@@ -3208,7 +3209,7 @@ function sheetMove(s){
     qchips(F,p)+'<p class="hint" id="f-hint"></p>'+kantB+
     field('<span>Tarih</span>','<input type="date" data-f="date" value="'+esc(F.date)+'" max="'+todayISO()+'">'+dchips(F))+
     field(noteLbl,'<input type="text" data-f="note" autocomplete="off"'+(dl?' list="nl"':'')+' value="'+esc(F.note)+'">'+dl)+
-    field('Yapan personel (isteğe bağlı)','<select data-f="byId">'+staffOpts(F.byId,F.byRaw)+'</select>')+
+    field('Yapan personel (isteğe bağlı)',staffChips(F.byIds,F.byRaw,F.byRawOn))+
     (typeof docsField==='function'&&(p.multi||F.type!=='alim')?docsField(F):'')+
     errBox(s)+
     (F.ask?'<p style="margin-bottom:10px">Bu hareket silinsin mi?</p><div class="acts"><button type="button" class="btn" data-a="cancelask">Vazgeç</button><button type="button" class="btn dng" data-a="delmove">Evet, sil</button></div>':
@@ -3240,6 +3241,15 @@ function sheetCylFix(s){
   var list=S.cyl.slice().sort(function(a,b){return a.serial.localeCompare(b.serial,'tr',{numeric:true})});
   var rows=list.map(function(c){return '<div class="cfx"><b>'+esc(c.serial)+'</b><div class="tgrid" style="grid-template-columns:repeat(3,1fr)">'+STO.map(function(k){return '<button type="button" class="tbtn st-'+k+'" data-a="setst2" data-id="'+c.id+'" data-s="'+k+'" aria-pressed="'+(c.status===k)+'">'+ST[k]+'</button>'}).join('')+'</div></div>'}).join('');
   return sheetFrame('Durumu elle düzelt','<p class="muted" style="font-size:13px;margin:0 0 10px">Yanlış işaretlenen tüpün durumunu buradan değiştirin.</p>'+(rows||'<p class="muted">Tüp yok.</p>'));
+}
+function sheetStaffProf(s){
+  var m=(S.staff||[]).find(function(x){return x.id===s.id});if(!m)return '';
+  var items=[];
+  S.moves.forEach(function(r){if(!r.draft&&staffIdsOf(r).indexOf(m.id)>=0)items.push({d:r.date||'',t:r.ts||0,h:mRow(r,true,true,true,true)})});
+  S.ships.forEach(function(x){if(staffIdsOf(x).indexOf(m.id)>=0){var g=x.dir==='gidis';items.push({d:x.date||'',t:x.ts||0,h:'<button type="button" class="row t-'+(g?'gidis':'donus')+'" data-a="shipinfo" data-id="'+x.id+'"><span class="badge">'+ic(g?'gidis':'donus')+'</span><span class="rt"><b>'+dshort(x.date)+' · '+(g?'Doluma gitti':'Dolu geldi')+'</b><small>'+x.items.length+' tüp</small></span></button>'})}});
+  items.sort(function(a,b){return a.d<b.d?1:a.d>b.d?-1:b.t-a.t});
+  var body='<p class="muted" style="font-size:13.5px;margin:0 0 10px">'+(m.active?'Aktif':'Ayrılmış')+' · '+items.length+' kayıt</p>'+(items.length?'<div class="list">'+items.map(function(i){return i.h}).join('')+'</div>':'<p class="muted" style="font-size:14px">Bu personelin kayıtlı hareketi yok.</p>');
+  return sheetFrame(m.name,body+'<div class="acts" style="margin-top:12px"><button type="button" class="btn" data-a="staffedit" data-id="'+m.id+'">Düzenle</button></div>');
 }
 function sheetCyl(s){
   var c=S.cyl.find(function(x){return x.id===s.id});if(!c)return '';
@@ -3278,7 +3288,7 @@ function sheetShip(s){
   if(!dr)btn='<div class="acts"><button type="button" class="btn" data-a="close">İptal</button><button type="button" class="btn" data-a="gshipdraft">Taslak kaydet</button></div><button type="button" class="btn pri" style="width:100%;margin-top:8px" data-a="gshipprint">Tutanağı yazdır</button>';
   else if(s.ask)btn='<p style="margin:12px 0 10px">Bu taslak silinsin mi? Tüpler etkilenmez.</p><div class="acts"><button type="button" class="btn" data-a="cancelask">Vazgeç</button><button type="button" class="btn dng" data-a="delship">Evet, sil</button></div>';
   else btn='<div class="acts"><button type="button" class="btn dng" data-a="askdel" style="flex:0 0 auto">Sil</button><button type="button" class="btn" data-a="gshipdraft">Taslak kaydet</button></div><div class="acts" style="margin-top:8px"><button type="button" class="btn" data-a="gshipprint">Tutanağı yazdır</button><button type="submit" class="btn pri">'+(F.ok?'Yine de kaydet':'Kaydet'+(selN?' ('+selN+' tüp)':''))+'</button></div>';
-  return sheetFrame(out?'Doluma gönder':'Dolumdan geldi','<form id="sf" novalidate>'+field('Tarih','<input type="date" data-f="date" value="'+esc(F.date)+'" max="'+todayISO()+'">')+field('Yapan personel (isteğe bağlı)','<select data-f="byId">'+staffOpts(F.byId,F.byRaw)+'</select>')+
+  return sheetFrame(out?'Doluma gönder':'Dolumdan geldi','<form id="sf" novalidate>'+field('Tarih','<input type="date" data-f="date" value="'+esc(F.date)+'" max="'+todayISO()+'">')+field('Yapan personel (isteğe bağlı)',staffChips(F.byIds,F.byRaw,F.byRawOn))+
     field('Evrak düzenleme tarihi','<input type="date" data-f="evrak" value="'+esc(F.evrak||F.date)+'">')+
     '<div class="hd"><span class="lbl">'+(out?'Giden tüpleri seçin, boş halinin toplam kilosunu yazın':'Gelen tüpleri seçin, dolu halinin toplam kilosunu yazın')+'</span></div>'+
     (elig.length?'<div style="margin-bottom:6px"><button type="button" class="link" data-a="shselall">'+(out?'Boş olanların hepsini seç':'Hepsini seç')+'</button></div>'+rows:'<div class="empty">'+(out?'Doluma gönderilebilecek tüp yok.':'Doluma giden tüp yok.')+'</div>')+
@@ -3644,7 +3654,7 @@ function qeSubmit(){
   persist();U.sheet=null;renderSheet();render();toast(cnt+' kayıt eklendi',snap);
 }
 
-var SHEETS={dv:sheetDv,bk:sheetBk,tesis:sheetTesis,tutset:sheetTutSet,tutview:sheetTutView,qe:sheetQe,backup:sheetBackup,gazlog:sheetGazLog,move:sheetMove,product:sheetProduct,loc:sheetLoc,cylAdd:sheetCylAdd,cylfix:sheetCylFix,staff:sheetStaff,cylUse:sheetCylUse,minfo:sheetMoveInfo,glinfo:sheetGlInfo,cyl:sheetCyl,gidis:sheetShip,donus:sheetShip,ship:sheetShipDetail,restore:sheetRestore,text:sheetText,confirm:sheetConfirm,alerts:sheetAlerts};
+var SHEETS={dv:sheetDv,bk:sheetBk,staffprof:sheetStaffProf,tesis:sheetTesis,tutset:sheetTutSet,tutview:sheetTutView,qe:sheetQe,backup:sheetBackup,gazlog:sheetGazLog,move:sheetMove,product:sheetProduct,loc:sheetLoc,cylAdd:sheetCylAdd,cylfix:sheetCylFix,staff:sheetStaff,cylUse:sheetCylUse,minfo:sheetMoveInfo,glinfo:sheetGlInfo,cyl:sheetCyl,gidis:sheetShip,donus:sheetShip,ship:sheetShipDetail,restore:sheetRestore,text:sheetText,confirm:sheetConfirm,alerts:sheetAlerts};
 
 function renderSheet(first){
   var L=$('#layer'),s=U.sheet,prev=0;
@@ -3659,7 +3669,7 @@ function renderSheet(first){
 function closeSheet(){var s=U.sheet;if(s&&(s.kind==='dv'||s.kind==='tutview')&&s.back){U.sheet=s.back;renderSheet();return}U.sheet=null;renderSheet()}
 function err(msg){if(U.sheet)U.sheet.err=msg;var el=$('#f-err');if(el)el.textContent=msg}
 var toastT=null;
-var APP_VER='2026-12-10.53';
+var APP_VER='2026-12-10.55';
 var UNDO=null;
 function selbar(){
   try{
@@ -3724,7 +3734,7 @@ function openMove(id){
   var f,l0=S.locations[0].id,l1=(S.locations[1]||S.locations[0]).id;
   if(id){
     var m=S.moves.find(function(x){return x.id===id});if(!m)return;
-    f={id:m.id,ts:m.ts,type:m.type,productId:m.productId,qty:String(m.qty).replace('.',','),from:m.from||l0,to:m.to||l0,dir:m.type==='duzeltme'&&m.from?'-':'+',date:m.date,note:m.note||'',byId:legacyBy(m)||(m.by?'__raw':''),byRaw:(m.by&&!legacyBy(m))?m.by:'',ask:false,docs:(m.docs||[]).slice(),kDate:m.kantar?m.kantar.date:'',kT1:m.kantar&&m.kantar.t1!=null?String(m.kantar.t1).replace('.',','):'',kT2:m.kantar&&m.kantar.t2!=null?String(m.kantar.t2).replace('.',','):'',iKg:m.irs&&m.irs.kg!=null?String(m.irs.kg).replace('.',','):'',iNo:m.irs&&m.irs.no||'',kNo:m.kantar&&m.kantar.no||'',kAmbOn:!!(m.kantar&&m.kantar.amb>0),kAmb:m.kantar&&m.kantar.amb>0?String(m.kantar.amb).replace('.',','):'',draft:!!m.draft};
+    f={id:m.id,ts:m.ts,type:m.type,productId:m.productId,qty:String(m.qty).replace('.',','),from:m.from||l0,to:m.to||l0,dir:m.type==='duzeltme'&&m.from?'-':'+',date:m.date,note:m.note||'',byIds:staffIdsOf(m),byRaw:(!staffIdsOf(m).length&&m.by)?m.by:'',byRawOn:true,ask:false,docs:(m.docs||[]).slice(),kDate:m.kantar?m.kantar.date:'',kT1:m.kantar&&m.kantar.t1!=null?String(m.kantar.t1).replace('.',','):'',kT2:m.kantar&&m.kantar.t2!=null?String(m.kantar.t2).replace('.',','):'',iKg:m.irs&&m.irs.kg!=null?String(m.irs.kg).replace('.',','):'',iNo:m.irs&&m.irs.no||'',kNo:m.kantar&&m.kantar.no||'',kAmbOn:!!(m.kantar&&m.kantar.amb>0),kAmb:m.kantar&&m.kantar.amb>0?String(m.kantar.amb).replace('.',','):'',draft:!!m.draft};
     if(m.type==='duzeltme'&&m.from)f.to=m.from;
   }else{
     var p=curP();
@@ -3894,7 +3904,7 @@ function gazDraftRows(){
 function openShip(kind){U.sheet={kind:kind,err:'',id:null,ask:false,f:Object.assign({date:todayISO(),evrak:todayISO(),evrakManual:false,sel:{},kg:{},ok:false},shipFormInit())};renderSheet(true)}
 function openShipDraft(id){
   var d=(S.shipDrafts||[]).find(function(x){return x.id===id});if(!d){toast('Taslak bulunamadı');return}
-  var F=Object.assign({byId:d.byId||(d.by?'__raw':''),byRaw:(!d.byId&&d.by)?d.by:'',date:d.date,evrak:d.evrak||d.date,evrakManual:!!d.evrak,sel:{},kg:{},ok:false},shipFormInit());
+  var F=Object.assign({byIds:staffIdsOf(d),byRaw:(!staffIdsOf(d).length&&d.by)?d.by:'',byRawOn:true,date:d.date,evrak:d.evrak||d.date,evrakManual:!!d.evrak,sel:{},kg:{},ok:false},shipFormInit());
   d.items.forEach(function(it){F.sel[it.cid]=true;if(it.kg!=null)F.kg[it.cid]=String(it.kg)});
   U.sheet={kind:d.dir,id:d.id,err:'',ask:false,f:F};renderSheet(true);
 }
@@ -4097,6 +4107,9 @@ var ACT={
   alackall:function(){if(!S.ack)S.ack={};activeAlerts().forEach(function(a){S.ack[a.key]=Date.now()});persist();render();if(U.sheet&&U.sheet.kind==='alerts')renderSheet();toast('Bildirimler onaylandı')},
   cyl:function(el){U.sheet={kind:'cyl',id:el.dataset.id,ask:false};renderSheet(true)},
   cylfix:function(){U.sheet={kind:'cylfix',ask:false};renderSheet(true)},
+  bytog:function(el){var F=U.sheet&&U.sheet.f;if(!F)return;F.byIds=(F.byIds||[]).slice();var id=el.dataset.id,i=F.byIds.indexOf(id);if(i>=0)F.byIds.splice(i,1);else F.byIds.push(id);renderSheet(true)},
+  bytograw:function(){var F=U.sheet&&U.sheet.f;if(!F)return;F.byRawOn=!F.byRawOn;renderSheet(true)},
+  staffprof:function(el){U.sheet={kind:'staffprof',id:el.dataset.id,err:''};renderSheet(true)},
   staffadd:function(){U.sheet={kind:'staff',f:{id:null,name:'',active:true},err:''};renderSheet(true)},
   staffedit:function(el){var m=(S.staff||[]).find(function(x){return x.id===el.dataset.id});if(!m)return;U.sheet={kind:'staff',f:{id:m.id,name:m.name,active:m.active},err:''};renderSheet(true)},
   stafftog:function(){var m=(S.staff||[]).find(function(x){return x.id===U.sheet.f.id});if(!m)return;if(!m.active&&(S.staff||[]).some(function(x){return x.active&&x.id!==m.id&&x.name.toLocaleUpperCase('tr-TR')===m.name.toLocaleUpperCase('tr-TR')})){toast('Bu isim aktif listede zaten var, önce o kaydı düzeltin.');return}m.active=!m.active;m.au=Date.now();persist();U.sheet=null;renderSheet();render();toast(m.name+(m.active?' yeniden aktif':' listeden çıkarıldı'))},
