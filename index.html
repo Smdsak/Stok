@@ -3157,7 +3157,7 @@ function ymdOf(d){return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-
 function sulfFields(F){
   var k=F.yer||'';
   var chips=SULF_YER.concat(['__elle']).map(function(v){return '<button type="button" class="chip" data-a="yerset" data-v="'+esc(v)+'" aria-pressed="'+(k===v)+'">'+esc(v==='__elle'?'Elle yaz':v)+'</button>'}).join('');
-  return field('Kullanım yeri','<div class="chips" style="flex-wrap:wrap;overflow:visible">'+chips+'</div>')+(k==='__elle'?field('Kullanım yerini yazın','<input type="text" data-f="yerElle" autocomplete="off" value="'+esc(F.yerElle||'')+'">'):'')+field('Saat','<input type="time" data-f="saat" value="'+esc(F.saat||'')+'">');
+  return field('Kullanım yeri','<div class="chips" style="flex-wrap:wrap;overflow:visible">'+chips+'</div>')+(k==='__elle'?field('Kullanım yerini yazın','<input type="text" data-f="yerElle" autocomplete="off" value="'+esc(F.yerElle||'')+'">'):'')+field(k===SULF_YER[0]?'Tank dolumu saati':'Saat','<input type="time" data-f="saat" value="'+esc(F.saat||'')+'">');
 }
 function sulfCard(){
   var p=sulfProd();if(!p)return '';
@@ -3696,7 +3696,7 @@ function renderSheet(first){
 function closeSheet(){var s=U.sheet;if(s&&(s.kind==='dv'||s.kind==='tutview')&&s.back){U.sheet=s.back;renderSheet();return}U.sheet=null;renderSheet()}
 function err(msg){if(U.sheet)U.sheet.err=msg;var el=$('#f-err');if(el)el.textContent=msg}
 var toastT=null;
-var APP_VER='2026-12-10.57';
+var APP_VER='2026-12-10.58';
 var UNDO=null;
 function selbar(){
   try{
@@ -3767,7 +3767,7 @@ function openMove(id){
     if(m.saat)f.saat=m.saat;
   }else{
     var p=curP();
-    f={id:null,ts:null,type:U.lastType,productId:p.id,qty:'',from:l0,to:l0,dir:'+',date:todayISO(),note:'',ask:false,docs:[],kDate:'',kT1:'',kT2:'',iKg:'',kAmbOn:false,kAmb:'',qu:(UIP.qu&&UIP.qu[p.id]==='kg'&&p.kg>0)?'kg':'adet',yer:isSulf(p)?SULF_YER[0]:'',yerElle:'',saat:hhmmOf(new Date())};
+    f={id:null,ts:null,type:U.lastType,productId:p.id,qty:'',from:l0,to:l0,dir:'+',date:todayISO(),note:'',ask:false,docs:[],kDate:'',kT1:'',kT2:'',iKg:'',kAmbOn:false,kAmb:'',qu:(UIP.qu&&UIP.qu[p.id]==='kg'&&p.kg>0)?'kg':'adet',yer:isSulf(p)?SULF_YER[0]:'',yerElle:'',saat:''};
     if(!p.multi&&f.type==='transfer')f.type='kullanim';
     if(f.type==='transfer')f.to=l1;
   }
@@ -3824,7 +3824,7 @@ function saveMove(){
   applyBy(mv,F);
   if(F.id){var pvM=S.moves.find(function(x){return x.id===F.id});if(pvM){if(pvM.eds)mv.eds=pvM.eds.slice();if(!pvM.draft&&(['type','productId','qty','from','to','date','note','yer','saat'].some(function(k){return (pvM[k]==null?'':pvM[k])!==(mv[k]==null?'':mv[k])})||identOf(pvM)!==identOf(mv)))mv.eds=(mv.eds||[]).concat([Date.now()])}}
   if(Array.isArray(F.docs)&&F.docs.length)mv.docs=F.docs;
-  if(F.type==='kullanim'&&isSulf(p)){var yv=F.yer==='__elle'?String(F.yerElle||'').trim():(F.yer||'');if(!yv)return err('Kullanım yerini seçin ya da yazın.');mv.yer=yv;mv.saat=F.saat||hhmmOf(new Date())}
+  if(F.type==='kullanim'&&isSulf(p)){var yv=F.yer==='__elle'?String(F.yerElle||'').trim():(F.yer||'');if(!yv)return err('Kullanım yerini seçin ya da yazın.');if(yv===SULF_YER[0]&&!F.saat)return err('Tank dolumunun saatini girin.');mv.yer=yv;mv.saat=F.saat||hhmmOf(new Date())}
   if(kant)mv.kantar=kant;
   if(irs)mv.irs=irs;
   if(prevM&&prevM.tut)mv.tut=prevM.tut;
