@@ -3245,11 +3245,12 @@ function sheetCyl(s){
   var c=S.cyl.find(function(x){return x.id===s.id});if(!c)return '';
   var hist=cylHist(c.id),nets=netMap(),outN=0,backN=0,klor=0;
   hist.forEach(function(x){if(x.s.dir==='gidis')outN++;else{backN++;var v=nets[x.s.id+':'+x.it.cid];if(v!=null)klor+=v}});
+  var sbox='<p class="lbl" style="margin:0 0 6px">Durumu elle değiştir</p><div class="tgrid" style="grid-template-columns:repeat(3,1fr);margin-bottom:6px">'+STO.map(function(k){return '<button type="button" class="tbtn st-'+k+'" data-a="setst2" data-id="'+c.id+'" data-s="'+k+'" aria-pressed="'+(c.status===k)+'">'+ST[k]+'</button>'}).join('')+'</div>';
   var stats='<div class="pn-tiles"><div class="pn-tile"><small>Doluma gönderildi</small><b class="num">'+outN+'<span> kez</span></b></div><div class="pn-tile"><small>Dolu geldi</small><b class="num">'+backN+'<span> kez</span></b></div><div class="pn-tile"><small>Toplam klor</small><b class="num">'+fmtKg(klor)+'<span> kg</span></b></div></div>';
   var rows=hist.length?hist.slice().reverse().map(function(x){var net=nets[x.s.id+':'+x.it.cid],g=x.s.dir==='gidis';
     return '<button type="button" class="row t-'+(g?'gidis':'donus')+'" data-a="shipinfo" data-id="'+x.s.id+'"><span class="badge">'+ic(g?'gidis':'donus')+'</span><span class="rt"><b>'+(g?'Doluma gitti':'Dolu geldi')+'</b><small>'+esc(dshort(x.s.date))+' · '+fmtKg(x.it.kg)+' kg'+(net!=null?' · +'+fmtKg(net)+' kg klor':'')+'</small></span></button>'}).join(''):'<p class="muted" style="font-size:14px">Bu tüp için henüz sevkiyat kaydı yok.</p>';
   var del=hist.length?'':(s.ask?'<p style="margin:12px 0 10px">Tüp silinsin mi?</p><div class="acts"><button type="button" class="btn" data-a="cancelask">Vazgeç</button><button type="button" class="btn dng" data-a="delcyl">Evet, sil</button></div>':'<div class="acts"><button type="button" class="btn dng" data-a="askdel">Tüpü sil</button></div>');
-  return sheetFrame(c.serial,'<p style="margin:0 0 10px"><span class="spill st-'+c.status+'">'+ST[c.status]+'</span></p>'+stats+'<p class="lbl" style="margin:14px 0 6px">Hareket geçmişi</p>'+rows+'<p class="muted" style="font-size:12.5px;margin:12px 0 0">Bir harekete dokunarak detayını görebilirsiniz.</p>'+del);
+  return sheetFrame(c.serial,'<p style="margin:0 0 10px"><span class="spill st-'+c.status+'">'+ST[c.status]+'</span></p>'+sbox+stats+'<p class="lbl" style="margin:14px 0 6px">Hareket geçmişi</p>'+rows+'<p class="muted" style="font-size:12.5px;margin:12px 0 0">Bir harekete dokunarak detayını görebilirsiniz.</p>'+del);
 }
 function sheetShip(s){
   var F=s.f,out=s.kind==='gidis',nets=netMap(),taken=shipDraftsTaken(s.id||null);
@@ -3658,7 +3659,7 @@ function renderSheet(first){
 function closeSheet(){var s=U.sheet;if(s&&(s.kind==='dv'||s.kind==='tutview')&&s.back){U.sheet=s.back;renderSheet();return}U.sheet=null;renderSheet()}
 function err(msg){if(U.sheet)U.sheet.err=msg;var el=$('#f-err');if(el)el.textContent=msg}
 var toastT=null;
-var APP_VER='2026-12-09.52';
+var APP_VER='2026-12-10.53';
 var UNDO=null;
 function selbar(){
   try{
