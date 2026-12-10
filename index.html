@@ -3143,7 +3143,7 @@ function byOf(r){if(!r)return '';var ids=staffIdsOf(r);if(ids.length){var n=ids.
 function identOf(r){return legacyBy(r)||(r.by?'raw:'+r.by:'')}
 function staffIdsOf(r){if(!r)return [];if(Array.isArray(r.byIds)&&r.byIds.length)return r.byIds.slice();var l=legacyBy(r);return l?[l]:[]}
 function applyBy(o,F){
-  var ids=(F.byIds||[]).filter(function(id){return (S.staff||[]).some(function(x){return x.id===id})});
+  var ids=(F.byIds||[]).filter(function(id,i,a){return a.indexOf(id)===i&&(S.staff||[]).some(function(x){return x.id===id})});
   if(ids.length){o.byIds=ids;o.byId=ids[0];o.by=ids.map(function(id){return (S.staff||[]).find(function(x){return x.id===id}).name}).join(', ');return}
   delete o.byIds;delete o.byId;
   if(F.byRaw&&F.byRawOn)o.by=F.byRaw;else delete o.by;
@@ -3245,8 +3245,9 @@ function sheetCylFix(s){
 function sheetStaffProf(s){
   var m=(S.staff||[]).find(function(x){return x.id===s.id});if(!m)return '';
   var items=[];
-  S.moves.forEach(function(r){if(!r.draft&&staffIdsOf(r).indexOf(m.id)>=0)items.push({d:r.date||'',t:r.ts||0,h:mRow(r,true,true,true,true)})});
-  S.ships.forEach(function(x){if(staffIdsOf(x).indexOf(m.id)>=0){var g=x.dir==='gidis';items.push({d:x.date||'',t:x.ts||0,h:'<button type="button" class="row t-'+(g?'gidis':'donus')+'" data-a="shipinfo" data-id="'+x.id+'"><span class="badge">'+ic(g?'gidis':'donus')+'</span><span class="rt"><b>'+dshort(x.date)+' · '+(g?'Doluma gitti':'Dolu geldi')+'</b><small>'+x.items.length+' tüp</small></span></button>'})}});
+  S.moves.forEach(function(r){if(!r.draft&&staffIdsOf(r).indexOf(m.id)>=0)items.push({k:r.id,d:r.date||'',t:r.ts||0,h:mRow(r,true,true,true,true)})});
+  S.ships.forEach(function(x){if(staffIdsOf(x).indexOf(m.id)>=0){var g=x.dir==='gidis';items.push({k:x.id,d:x.date||'',t:x.ts||0,h:'<button type="button" class="row t-'+(g?'gidis':'donus')+'" data-a="shipinfo" data-id="'+x.id+'"><span class="badge">'+ic(g?'gidis':'donus')+'</span><span class="rt"><b>'+dshort(x.date)+' · '+(g?'Doluma gitti':'Dolu geldi')+'</b><small>'+x.items.length+' tüp</small></span></button>'})}});
+  var seen={};items=items.filter(function(i){if(seen[i.k])return false;seen[i.k]=1;return true});
   items.sort(function(a,b){return a.d<b.d?1:a.d>b.d?-1:b.t-a.t});
   var body='<p class="muted" style="font-size:13.5px;margin:0 0 10px">'+(m.active?'Aktif':'Ayrılmış')+' · '+items.length+' kayıt</p>'+(items.length?'<div class="list">'+items.map(function(i){return i.h}).join('')+'</div>':'<p class="muted" style="font-size:14px">Bu personelin kayıtlı hareketi yok.</p>');
   return sheetFrame(m.name,body+'<div class="acts" style="margin-top:12px"><button type="button" class="btn" data-a="staffedit" data-id="'+m.id+'">Düzenle</button></div>');
@@ -3669,7 +3670,7 @@ function renderSheet(first){
 function closeSheet(){var s=U.sheet;if(s&&(s.kind==='dv'||s.kind==='tutview')&&s.back){U.sheet=s.back;renderSheet();return}U.sheet=null;renderSheet()}
 function err(msg){if(U.sheet)U.sheet.err=msg;var el=$('#f-err');if(el)el.textContent=msg}
 var toastT=null;
-var APP_VER='2026-12-10.55';
+var APP_VER='2026-12-10.56';
 var UNDO=null;
 function selbar(){
   try{
