@@ -362,7 +362,7 @@ h1,h2,h3,p{margin:0}
 .cg-hi{fill:var(--fg)}
 .cg-hiv{font:600 12px var(--f-body);fill:var(--surface)}
 .cg-pl{font:600 11px var(--f-body);fill:var(--fg)}
-html .cg-glow{filter:none}
+.cg-glow{filter:url(#cg-glow)}
 .dpy{display:grid;grid-template-columns:160px 1fr;gap:16px;align-items:center}
 .dpy svg{width:100%;height:auto;display:block}
 .dpy-c{font:700 20px var(--f-round);fill:var(--fg);font-variant-numeric:tabular-nums}
@@ -659,6 +659,14 @@ input[type="checkbox"]{width:22px;height:22px;accent-color:var(--accent);flex:no
 .mt-tick{position:absolute;top:-4px;bottom:-4px;width:2px;margin-left:-1px;background:var(--fg);border-radius:1px}
 .mt-l{position:relative;display:flex;font-size:13px;color:var(--muted);margin-top:8px;min-height:16px}
 .zone{fill:var(--danger);fill-opacity:.08}
+.meter.radial{display:grid;justify-items:center;margin-top:12px}
+.rg{width:172px;height:172px;max-width:100%;display:block;overflow:visible}
+.rg-tr{fill:none;stroke:var(--surface2);stroke-width:10;stroke-linecap:round}
+.rg-val{fill:none;stroke:var(--t,var(--accent));stroke-width:10;stroke-linecap:round}
+.rg-tick{stroke:var(--fg);stroke-width:2.5;stroke-linecap:round}
+.rg-v{font:700 26px var(--f-round);fill:var(--fg);font-variant-numeric:tabular-nums}
+.rg-s{font:500 12px var(--f-body);fill:var(--muted)}
+.meter.radial .mt-l{width:100%}
 
 /* ---------- hareket azaltma ---------- */
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -2412,16 +2420,17 @@ function colChart(id,bs,key,unit,aria,cls){
   var W=340,H=176,L=34,R=6,Tp=18,Bm=22,iw=W-L-R,ih=H-Tp-Bm,n=bs.length,mx=Math.max.apply(null,bs.map(function(b){return b[key]||0}));
   if(!(mx>0))return '<div class="empty small">Bu dönemde veri yok.</div>';
   var top=niceTop(mx),slot=iw/n,w=Math.min(24,Math.max(slot*0.6,3)),bars='',xl='',items=[],mi=bs.findIndex(function(b){return (b[key]||0)===mx});
+  var kk=String(cls||'').replace(/^s-/,''),gOK=['alim','kul','tr','duz'].indexOf(kk)>-1,gid='cgb-'+id,gdef=gOK?'<defs><linearGradient id="'+gid+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:color-mix(in srgb,var(--c-'+kk+') 55%,#fff)"/><stop offset="1" style="stop-color:var(--c-'+kk+')"/></linearGradient></defs>':'';
   bs.forEach(function(b,i){
     var v=b[key]||0,cx=L+slot*i+slot/2,h=v/top*ih,y=Tp+ih-h;
     bars+='<rect class="cg-ghost" x="'+(cx-w/2).toFixed(1)+'" y="'+Tp+'" width="'+w.toFixed(1)+'" height="'+ih+'" rx="'+(w/2).toFixed(1)+'"/>';
-    if(v>0)bars+='<g class="bg-g" data-i="'+i+'"><path class="'+cls+(i===mi?' cg-glow':'')+'" d="'+rbar(cx-w/2,y,w,Math.max(h,1.5),w/2)+'"/></g>';
+    if(v>0)bars+='<g class="bg-g" data-i="'+i+'"><path class="'+cls+(i===mi?' cg-glow':'')+'"'+(gOK?' style="fill:url(#'+gid+')"':'')+' d="'+rbar(cx-w/2,y,w,Math.max(h,1.5),w/2)+'"/></g>';
     if(i===mi){var pw=String(fmt(v)).length*6.6+14,py=Math.max(1,y-22);bars+='<rect class="cg-hi" x="'+(cx-pw/2).toFixed(1)+'" y="'+py.toFixed(1)+'" width="'+pw.toFixed(1)+'" height="16" rx="8"/><text class="cg-hiv" x="'+cx.toFixed(1)+'" y="'+(py+11.5).toFixed(1)+'" text-anchor="middle">'+fmt(v)+'</text>'}
     if(b.show)xl+='<text class="ax" x="'+cx.toFixed(1)+'" y="'+(H-6)+'" text-anchor="middle">'+esc(b.label)+'</text>';
     items.push({x:cx,title:b.tip||b.label,rows:[[b.name||'Değer',fmt(v)+' '+unit,null]]});
   });
   CH[id]={W:W,items:items};
-  return cvWrap(id,'<svg class="chart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+esc(aria)+'">'+gridY(top,L,W,R,Tp,ih)+bars+xl+'</svg>',aria);
+  return cvWrap(id,'<svg class="chart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+esc(aria)+'">'+gdef+gridY(top,L,W,R,Tp,ih)+bars+xl+'</svg>',aria);
 }
 function gradDefs(id){return '<defs><linearGradient id="gk-'+id+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:color-mix(in srgb,var(--c-kul) 60%,#fff)"/><stop offset="1" style="stop-color:var(--c-kul)"/></linearGradient><linearGradient id="ga-'+id+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:color-mix(in srgb,var(--c-alim) 60%,#fff)"/><stop offset="1" style="stop-color:var(--c-alim)"/></linearGradient></defs>'}
 function avgLine(x1,x2,y,label){var w=Math.max(64,label.length*6.2+14),x=x1+5;return '<line class="avgl" x1="'+x1+'" x2="'+x2+'" y1="'+y.toFixed(1)+'" y2="'+y.toFixed(1)+'" stroke-dasharray="4 4"/><rect class="cg-pill" x="'+x+'" y="'+(y-19).toFixed(1)+'" width="'+w.toFixed(1)+'" height="15" rx="7.5"/><text class="cg-pl" x="'+(x+w/2).toFixed(1)+'" y="'+(y-8.5).toFixed(1)+'" text-anchor="middle">'+esc(label)+'</text>'}
@@ -2551,6 +2560,7 @@ function nav(){
 function toneOf(l){l=l.toLowerCase();if(/en düşük/.test(l))return 'kritik';if(/alım|alim/.test(l)&&!/kullanım/.test(l))return 'alim';if(/kullanım|kullanan/.test(l)&&!/ort/.test(l))return /konum/.test(l)?'transfer':'kullanim';if(/transfer|konum/.test(l))return 'transfer';if(/kayıt|hareket/.test(l))return 'duzeltme';return 'degisim'}
 var TONEIC={alim:'alim',kullanim:'kullanim',transfer:'transfer',kritik:'duzeltme',duzeltme:'hareket',degisim:'ozet'};
 function ch(title,sub,tone,icon,right){return '<div class="chd t-'+tone+'"><span class="ico">'+ic(icon,18)+'</span><div><h2 class="ct">'+title+'</h2>'+(sub?'<p class="csub">'+sub+'</p>':'')+'</div>'+(right||'')+'</div>'}
+function radialMeter(total,min,peak,tone){var sc=Math.max(peak,min*1.5,total,1),f=Math.max(0,Math.min(1,total/sc)),m=min>0?min/sc:null,R=52,C=60,a0=135,span=270;function pt(fr,r){var t=(a0+span*fr)*Math.PI/180;return [C+r*Math.cos(t),C+r*Math.sin(t)]}function arc(f1,f2,r){var p1=pt(f1,r),p2=pt(f2,r);return 'M'+p1[0].toFixed(2)+' '+p1[1].toFixed(2)+'A'+r+' '+r+' 0 '+((f2-f1)*span>180?1:0)+' 1 '+p2[0].toFixed(2)+' '+p2[1].toFixed(2)}var tick='';if(m!=null){var a=pt(Math.min(1,m),R-9),b=pt(Math.min(1,m),R+6);tick='<line class="rg-tick" x1="'+a[0].toFixed(2)+'" y1="'+a[1].toFixed(2)+'" x2="'+b[0].toFixed(2)+'" y2="'+b[1].toFixed(2)+'"/>'}var svg='<svg class="rg" viewBox="0 0 120 120" role="img" aria-label="Stok '+fmt(total)+', kritik '+(m!=null?fmt(min):'yok')+', zirve '+fmt(peak)+'"><path class="rg-tr" d="'+arc(0,1,R)+'"/>'+(f>0?'<path class="rg-val cg-glow" d="'+arc(0,f,R)+'"/>':'')+tick+'<text class="rg-v" x="60" y="64" text-anchor="middle">'+fmt(total)+'</text><text class="rg-s" x="60" y="82" text-anchor="middle">stok</text></svg>';return '<div class="meter radial t-'+tone+'">'+svg+'<div class="mt-l">'+(m!=null?'<span>Kritik '+fmt(min)+'</span>':'')+'<span style="margin-left:auto">Zirve '+fmt(peak)+'</span></div></div>'}
 function meter(total,min,peak,tone){var sc=Math.max(peak,min*1.5,total,1),w=Math.max(0,Math.min(100,total/sc*100)),m=min>0?min/sc*100:null;return '<div class="meter t-'+tone+'"><div class="mt-track"><i class="mt-fill" style="width:'+w.toFixed(1)+'%"></i>'+(m!=null?'<i class="mt-tick" style="left:'+m.toFixed(1)+'%"></i>':'')+'</div><div class="mt-l">'+(m!=null?'<span style="position:absolute;left:'+m.toFixed(1)+'%;transform:translateX(-50%)">Kritik '+fmt(min)+'</span>':'')+'<span style="margin-left:auto">Zirve '+fmt(peak)+'</span></div></div>'}
 function kv(label,val,sub){return '<div class="kv t-'+toneOf(label)+'"><small><i class="kd"></i>'+label+'</small><b>'+val+'</b>'+(sub?'<span>'+sub+'</span>':'')+'</div>'}
 function dlt(c,pv,showPct){
@@ -2579,7 +2589,7 @@ function viewOzet(){
   var wl=zr==='all'?'Tüm zamanlar':zr==='365'?'Son 1 yıl':'Son '+zr+' gün';
   var stn=st[0]==='ok'?'alim':st[0]==='warn'?'kullanim':'kritik';
   var h='<div class="stack"><section class="card hero-st t-'+stn+'" style="--pc:'+colOf(p.id)+'"><div class="hrow"><div><p class="h">Toplam stok</p><div class="big">'+fmt(total)+'<span class="u">'+esc(p.unit)+'</span></div>'+(p.kg?'<p class="eq">≈ '+fmt(total*p.kg)+' kg</p>':'')+'</div><span class="pill '+st[0]+'">'+st[1]+'</span></div>'+
-    (p.min?meter(total,p.min,peakOf(p.id),st[0]==='ok'?'degisim':stn)+'<p class="cover">Kritik seviye '+fmt(p.min)+' '+esc(p.unit)+'.'+(cover!=null?' Son dönem hızıyla yaklaşık '+cover+' gün yeter.':'')+'</p>':'')+'</section>';
+    (p.min?radialMeter(total,p.min,peakOf(p.id),st[0]==='ok'?'degisim':stn)+'<p class="cover">Kritik seviye '+fmt(p.min)+' '+esc(p.unit)+'.'+(cover!=null?' Son dönem hızıyla yaklaşık '+cover+' gün yeter.':'')+'</p>':'')+'</section>';
   h+='<div class="chips" role="group" aria-label="Zaman aralığı">'+[['30','30 gün'],['90','90 gün'],['365','1 yıl'],['all','Tümü']].map(function(x){return chip('zr',x[0],x[1],zr===x[0])}).join('')+'</div>';
   h+='<section class="card">'+ch('Stok seyri','Her günün kapanış stoğu. Yeşil üçgenler alım günleri, kırmızı çizginin altı kritik bölge.','degisim','ozet','<span class="muted" style="font-size:12.5px;white-space:nowrap">'+esc(dshort(from))+' – '+esc(dshort(today))+'</span>')+lgd(p.min>0?['stok','alimT','crit']:['stok','alimT'])+stockChart('oz',ser,p,true,wl+' günlük stok seyri.')+'</section>';
   h+='<section class="card p0">'+ch('Tüketim ve alım',wl+' için özet. Ne kadar kullanıldı, ne zamana yeter, ne zaman alım yapıldı.','kullanim','kullanim')+'<div class="kvs in">'+
@@ -2657,7 +2667,7 @@ function viewRapor(){
   h+='<div class="selhd"><button type="button" class="link" data-a="rpdf">PDF olarak yazdır</button><button type="button" class="link" data-a="sumshare">Özeti mesaj olarak paylaş</button></div>';
   var sB=balances(p.id),stTot=loc==='all'?sum(sB):(sB[loc]||0),stLow=loc==='all'&&p.min>0&&stTot<p.min,stTone=stTot<=0?'kritik':stLow?'kullanim':'alim',stTxt=stTot<=0?'Stok yok':stLow?'Kritik seviyenin altında':'Yeterli',stCv=avg>0&&stTot>0?Math.round(stTot/avg):null;
   var stHTML='<section class="card hero-st t-'+stTone+'" style="--pc:'+colOf(p.id)+'"><div class="hrow"><div><p class="h">Şu anki stok'+(scope?' · '+esc(scope):'')+'</p><div class="big">'+fmt(stTot)+'<span class="u">'+esc(p.unit)+'</span></div>'+(p.kg&&stTot>0?'<p class="eq">≈ '+fmt(stTot*p.kg)+' kg</p>':'')+'</div><span class="pill '+(stTone==='alim'?'ok':stTone==='kullanim'?'warn':'bad')+'">'+stTxt+'</span></div>'+
-    (loc==='all'&&p.min?meter(stTot,p.min,peakOf(p.id),stLow||stTot<=0?'kritik':'degisim')+'<p class="cover">Kritik seviye '+fmt(p.min)+' '+esc(p.unit)+'.'+(stCv!=null?' Bu dönemin kullanım hızıyla yaklaşık '+stCv+' gün yeter.':'')+'</p>':(stCv!=null?'<p class="cover">Bu dönemin kullanım hızıyla yaklaşık '+stCv+' gün yeter.</p>':''))+'</section>';
+    (loc==='all'&&p.min?radialMeter(stTot,p.min,peakOf(p.id),stLow||stTot<=0?'kritik':'degisim')+'<p class="cover">Kritik seviye '+fmt(p.min)+' '+esc(p.unit)+'.'+(stCv!=null?' Bu dönemin kullanım hızıyla yaklaşık '+stCv+' gün yeter.':'')+'</p>':(stCv!=null?'<p class="cover">Bu dönemin kullanım hızıyla yaklaşık '+stCv+' gün yeter.</p>':''))+'</section>';
   h+='<div class="stack" style="padding-top:0">'+stHTML+'<div class="tiles">'+
     tile('Alım',fmt(a.alim),esc(p.unit)+' · '+dlt(a.alim,pa.alim,complete))+
     tile('Kullanım',fmt(a.kul),esc(p.unit)+' · '+dlt(a.kul,pa.kul,complete))+
@@ -3609,7 +3619,7 @@ function renderSheet(first){
 function closeSheet(){var s=U.sheet;if(s&&(s.kind==='dv'||s.kind==='tutview')&&s.back){U.sheet=s.back;renderSheet();return}U.sheet=null;renderSheet()}
 function err(msg){if(U.sheet)U.sheet.err=msg;var el=$('#f-err');if(el)el.textContent=msg}
 var toastT=null;
-var APP_VER='2026-12-12.60';
+var APP_VER='2026-12-12.61';
 var UNDO=null;
 function selbar(){
   try{
