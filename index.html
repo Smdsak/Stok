@@ -1958,7 +1958,7 @@ function tutCard(){
   var row=function(k,t){var s=tutSetOf(k);return '<button type="button" class="row" data-a="tutset" data-k="'+k+'"><span class="rt"><b>'+esc(t)+'</b><small>'+esc(s.kisa)+' · İhale '+esc(s.ihale)+'</small></span><span class="link">Düzenle</span></button>'};
   return '<section class="card flush"><div class="hd" style="margin:12px 0 2px">'+secHd('Tutanak bilgileri','doc','var(--accent)')+'</div>'+
     '<p class="muted" style="font-size:13.5px;margin:0 16px 8px">Yeni tutanaklarda bu bilgiler kullanılır. Bilgileri değiştirdiğinizde, tutanak her yazdırıldığında bu son bilgilerle hazırlanır. İhale numarası veya firma değişince belgeler Drive’da o ihale için yeni klasöre gider.</p>'+
-    '<div class="list">'+row('gaz','Gaz klor tankları')+row('p2',(P('p2')||{name:'Ürün'}).name)+row('p3',(P('p3')||{name:'Ürün'}).name)+'</div></section>';
+    '<div class="list">'+row('gaz','Gaz klor tankları')+row('p2',(P('p2')||{name:'Ürün'}).name)+row('p3',(P('p3')||{name:'Ürün'}).name)+S.products.filter(function(p){return p.id!=='p2'&&p.id!=='p3'&&tutFor(p)}).map(function(p){return row(p.id,p.name)}).join('')+'</div></section>';
 }
 function openTutSet(key){var s=tutSetOf(key);U.sheet={kind:'tutset',err:'',f:Object.assign({key:key},s)};renderSheet(true)}
 function sheetTutSet(s){
@@ -3698,7 +3698,7 @@ function renderSheet(first){
 function closeSheet(){var s=U.sheet;if(s&&(s.kind==='dv'||s.kind==='tutview')&&s.back){U.sheet=s.back;renderSheet();return}U.sheet=null;renderSheet()}
 function err(msg){if(U.sheet)U.sheet.err=msg;var el=$('#f-err');if(el)el.textContent=msg}
 var toastT=null;
-var APP_VER='2026-12-16.65';
+var APP_VER='2026-12-17.66';
 var UNDO=null;
 function selbar(){
   try{
