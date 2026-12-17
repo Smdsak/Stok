@@ -3723,7 +3723,7 @@ function renderSheet(first){
 function closeSheet(){var s=U.sheet;if(s&&(s.kind==='dv'||s.kind==='tutview')&&s.back){U.sheet=s.back;renderSheet();return}U.sheet=null;renderSheet()}
 function err(msg){if(U.sheet)U.sheet.err=msg;var el=$('#f-err');if(el)el.textContent=msg}
 var toastT=null;
-var APP_VER='2026-12-17.73';
+var APP_VER='2026-12-18.74';
 var UNDO=null;
 function selbar(){
   try{
@@ -3742,12 +3742,14 @@ function cues(){try{
   })(ls[i])}
 }catch(e){}}
 var updT=0;
+// Sürüm karşılaştırması: uyarı yalnızca sunucudaki sürüm bu sayfadan daha yeniyse gösterilir.
+function verNewer(a,b){var x=String(a).split(/[-.]/),y=String(b).split(/[-.]/);for(var i=0;i<Math.max(x.length,y.length);i++){var d=(+x[i]||0)-(+y[i]||0);if(d)return d>0}return false}
 function checkUpdate(){
   try{
     if(!/^https?:$/.test(location.protocol)||!('serviceWorker' in navigator)||Date.now()-updT<60000)return;updT=Date.now();
-    fetch('index.html?c='+Date.now()).then(function(r){return r.ok?r.text():''}).then(function(t){
+    fetch('index.html?c='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){
       var m=new RegExp('APP_VER'+"='([^']+)'").exec(t||'');
-      if(m&&m[1]&&m[1]!==APP_VER&&!U.upd){U.upd=true;if(!U.sheet)render()}
+      if(m&&m[1]&&verNewer(m[1],APP_VER)&&!U.upd){U.upd=true;if(!U.sheet)render()}
     }).catch(function(){});
   }catch(e){}
 }
