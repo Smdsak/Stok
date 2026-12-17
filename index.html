@@ -1431,7 +1431,7 @@ function tutAdetText(v,p){
   return s;
 }
 /* tutanak yalnız TUT_DEF'te tanımlı teslim alma ürünleri için (p2, p3) */
-function tutFor(p){return !!p&&!p.multi}
+function tutFor(p){return !!p&&!p.multi&&!p.sade}
 /* teslim alma: tutanak bilgileri, kantar tartımları, yarım kalan alım (taslak) ve tamamlama */
 function tutMerge(p,inf){
   var o=Object.assign({},tutSetOf(p.id));
@@ -1604,7 +1604,7 @@ function tutTeslimSave(mode){
   U.sheet={kind:'minfo',id:mv.id,err:''};renderSheet(true);render();toast('Alım tamamlandı: '+fmt(qty)+' '+p.unit+' stoğa eklendi');
 }
 function kantarBlock(F,p){
-  if(p.multi||F.type!=='alim')return '';
+  if(p.multi||p.sade||F.type!=='alim')return '';
   if(!(p.kg>0))return '<div class="kant">'+field('İrsaliye no (isteğe bağlı)','<input type="text" data-f="iNo" autocomplete="off" value="'+esc(F.iNo||'')+'">')+'</div>';
   return '<div class="kant"><p class="lbl" style="margin:4px 0 8px">Kantar fişi ve irsaliye</p>'+
     field('Kantar fişi tarihi (boş bırakılırsa teslim tarihi)','<input type="date" data-f="kDate" value="'+esc(F.kDate||'')+'" max="'+todayISO()+'">')+
@@ -3220,7 +3220,7 @@ function sheetMove(s){
   var F=s.f,p=P(F.productId);
   var types=p.multi?['alim','kullanim','transfer','duzeltme']:['alim','kullanim','duzeltme'];
   var seg='<div class="tgrid" style="grid-template-columns:repeat('+types.length+',1fr)">'+types.map(function(t){return '<button type="button" class="tbtn t-'+t+'" data-a="type" data-t="'+t+'" aria-pressed="'+(F.type===t)+'">'+ic(t)+'<span>'+T[t].s+'</span></button>'}).join('')+'</div>';
-  if(!p.multi&&F.type==='alim')return sheetTeslim(s,F.draft?'':seg);
+  if(tutFor(p)&&F.type==='alim')return sheetTeslim(s,F.draft?'':seg);
   var f='';
   if(p.multi){
     if(F.type==='alim')f=field('Giriş yapılacak konum','<select data-f="to">'+locOpts(F.to)+'</select>');
@@ -3228,6 +3228,7 @@ function sheetMove(s){
     else if(F.type==='transfer')f=field('Nereden','<select data-f="from">'+locOpts(F.from)+'</select>')+field('Nereye','<select data-f="to">'+locOpts(F.to)+'</select>');
     else f=field('Konum','<select data-f="to">'+locOpts(F.to)+'</select>');
   }
+  if(!p.multi&&p.sade&&F.type==='alim')f=field('Giriş yapılacak konum','<select data-f="to"><option value="'+S.locations[0].id+'" selected>'+esc(S.locations[0].name)+'</option></select>');
   if(F.type==='kullanim'&&isSulf(p))f+=sulfFields(F);
   if(F.type==='duzeltme')f+='<div class="seg-p" role="group" aria-label="Yön"><button type="button" data-a="dir" data-d="+" aria-pressed="'+(F.dir==='+')+'">Sayımda fazla çıktı (+)</button><button type="button" data-a="dir" data-d="-" aria-pressed="'+(F.dir==='-')+'">Eksik çıktı (−)</button></div>';
   var qtyLabel=F.type==='duzeltme'?'Fark miktarı':'Miktar',ul=qunit(F,p)?'kg':p.unit;
@@ -3242,7 +3243,7 @@ function sheetMove(s){
     field('<span>Tarih</span>','<input type="date" data-f="date" value="'+esc(F.date)+'" max="'+todayISO()+'">'+dchips(F))+
     field(noteLbl,'<input type="text" data-f="note" autocomplete="off"'+(dl?' list="nl"':'')+' value="'+esc(F.note)+'">'+dl)+
     field('Yapan personel (isteğe bağlı)',staffChips(F.byIds,F.byRaw,F.byRawOn))+
-    (typeof docsField==='function'&&(p.multi||F.type!=='alim')?docsField(F):'')+
+    (typeof docsField==='function'&&(p.multi||p.sade||F.type!=='alim')?docsField(F):'')+
     errBox(s)+
     (F.ask?'<p style="margin-bottom:10px">Bu hareket silinsin mi?</p><div class="acts"><button type="button" class="btn" data-a="cancelask">Vazgeç</button><button type="button" class="btn dng" data-a="delmove">Evet, sil</button></div>':
     '<div class="acts">'+(F.id?'<button type="button" class="btn dng" data-a="askdel" style="flex:0 0 auto">Sil</button>':'<button type="button" class="btn" data-a="close">İptal</button>')+'<button type="submit" class="btn pri">Kaydet</button></div>')+'</form>');
@@ -3255,6 +3256,7 @@ function sheetProduct(s){
     field('Kritik seviye (bu sayının altında uyarı)','<input type="text" data-f="min" inputmode="decimal" value="'+esc(F.min)+'">')+
     field('Birim ağırlığı, kg (isteğe bağlı)','<input type="text" data-f="kg" inputmode="decimal" value="'+esc(F.kg)+'">')+
     field('Nerede tutulur','<select data-f="multi"><option value="1"'+(F.multi==='1'?' selected':'')+'>Tüm konumlarda, transfer yapılır</option><option value="0"'+(F.multi==='0'?' selected':'')+'>Sadece ana konumda</option></select>')+
+    field('Alım girişi (yalnız sadece ana konumda olan ürünler)','<select data-f="sade"><option value="0"'+(F.sade!=='1'?' selected':'')+'>Teslim alma: ihale ya da doğrudan alım, tutanaklı</option><option value="1"'+(F.sade==='1'?' selected':'')+'>Sade alım: sıvı klor gibi</option></select>')+
     errBox(s)+'<div class="acts">'+(F.id?'<button type="button" class="btn dng" data-a="delprod" style="flex:0 0 auto">Sil</button>':'<button type="button" class="btn" data-a="close">İptal</button>')+'<button type="submit" class="btn pri">Kaydet</button></div></form>');
 }
 function sheetLoc(s){
@@ -3721,7 +3723,7 @@ function renderSheet(first){
 function closeSheet(){var s=U.sheet;if(s&&(s.kind==='dv'||s.kind==='tutview')&&s.back){U.sheet=s.back;renderSheet();return}U.sheet=null;renderSheet()}
 function err(msg){if(U.sheet)U.sheet.err=msg;var el=$('#f-err');if(el)el.textContent=msg}
 var toastT=null;
-var APP_VER='2026-12-17.71';
+var APP_VER='2026-12-17.72';
 var UNDO=null;
 function selbar(){
   try{
@@ -3824,7 +3826,7 @@ function updateHint(){
 }
 function saveMove(){
   var s=U.sheet,F=s.f,p=P(F.productId),q=parseNum(F.qty);
-  if(!p.multi&&F.type==='alim')return;
+  if(tutFor(p)&&F.type==='alim')return;
   var kgTyped=qunit(F,p)?q:0;
   if(qunit(F,p)&&q>0)q=Math.round(q/p.kg*1000)/1000;
   if(F.type==='duzeltme'&&String(F.count||'').trim()!==''){
@@ -3877,13 +3879,13 @@ function delMove(){
 }
 function openProduct(id){
   var p=id?P(id):null;
-  U.sheet={kind:'product',err:'',f:{id:id||null,name:p?p.name:'',unit:p?p.unit:'çuval',min:p?String(p.min||0):'0',kg:p&&p.kg?String(p.kg):'',multi:p&&!p.multi?'0':(p?'1':'0')}};renderSheet(true);
+  U.sheet={kind:'product',err:'',f:{id:id||null,name:p?p.name:'',unit:p?p.unit:'çuval',min:p?String(p.min||0):'0',kg:p&&p.kg?String(p.kg):'',multi:p&&!p.multi?'0':(p?'1':'0'),sade:p&&p.sade?'1':'0'}};renderSheet(true);
 }
 function saveProduct(){
   var F=U.sheet.f,name=F.name.trim();if(!name)return err('Ürün adını girin.');
   if(S.products.some(function(p){return p.id!==F.id&&nameKey(p.name)===nameKey(name)}))return err('Bu adda bir ürün zaten var.');
   var unit=F.unit.trim()||'adet',min=parseNum(F.min),kg=parseNum(F.kg);
-  var data={name:name,unit:unit,min:isNaN(min)?0:min,kg:isNaN(kg)?0:kg,multi:F.multi==='1'};
+  var data={name:name,unit:unit,min:isNaN(min)?0:min,kg:isNaN(kg)?0:kg,multi:F.multi==='1',sade:F.multi!=='1'&&F.sade==='1'};
   if(F.id){Object.assign(P(F.id),data)}else{var id='p'+uid();S.products.push(Object.assign({id:id},data));U.mod=id}
   persist();U.sheet=null;renderSheet();render();toast('Kaydedildi');
 }
