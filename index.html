@@ -1452,7 +1452,9 @@ function tutLastInfo(excludeId){
   return best;
 }
 function tutFormInit(rec,p){
-  var m=tutMerge(p,null); /* her zaman en son girilen tutanak bilgileri */
+  var ri=rec&&rec.tutInfo||null; /* kayıtlı taslak/alımın kendi bilgileri */
+  if(ri&&(ri.firma||ri.kisa||ri.ihale))return {tFirma:ri.firma||'',tKisa:ri.kisa||'',tIhale:ri.ihale||'',tIhaleAdi:ri.ihaleAdi||'',tSozlesme:ri.sozlesme||''};
+  var m=tutMerge(p,null); /* yeni kayıtta: en son girilen tutanak bilgileri */
   var li=tutLastInfo(p.id);
   return {tFirma:m.firma||li.firma||'',tKisa:m.kisa||li.kisa||'',tIhale:m.ihale||li.ihale||'',tIhaleAdi:m.ihaleAdi||li.ihaleAdi||'',tSozlesme:m.sozlesme||li.sozlesme||''};
 }
@@ -1504,13 +1506,16 @@ function sheetTeslim(s,seg){
   var F=s.f,p=P(F.productId),rec=F.id?tutRecOf('move',F.id):null;
   if(F.tFirma===undefined)Object.assign(F,tutFormInit(rec,p));
   if(F.evrak===undefined){F.evrak=rec&&rec.evrak?rec.evrak:F.date;F.evrakManual=!!(rec&&rec.evrak)}
+  if(!F.satin)F.satin=(rec&&rec.satin)||'ihale';
+  var dog=F.satin==='dogrudan';
   var h=heroP(p)+(seg||'')+
+    '<div class="chips" style="margin:6px 0 10px">'+chip('satin','ihale','İhale ile',!dog)+chip('satin','dogrudan','Doğrudan alım',dog)+'</div>'+
     '<p class="lbl" style="margin:6px 0 8px">Tutanak bilgileri</p>'+
-    field('Firma adı','<input type="text" data-f="tFirma" autocomplete="off" value="'+esc(F.tFirma)+'">')+
+    field(dog?'Satıcı firma adı':'Firma adı','<input type="text" data-f="tFirma" autocomplete="off" value="'+esc(F.tFirma)+'">')+
     field('Kısa ad','<input type="text" data-f="tKisa" autocomplete="off" value="'+esc(F.tKisa)+'">')+
-    field('İhale kayıt numarası','<input type="text" data-f="tIhale" autocomplete="off" value="'+esc(F.tIhale)+'">')+
+    (dog?'':field('İhale kayıt numarası','<input type="text" data-f="tIhale" autocomplete="off" value="'+esc(F.tIhale)+'">')+
     field('İhale adı','<input type="text" data-f="tIhaleAdi" autocomplete="off" value="'+esc(F.tIhaleAdi)+'">')+
-    field('Sözleşme tarihi','<input type="date" data-f="tSozlesme" value="'+esc(F.tSozlesme)+'">')+
+    field('Sözleşme tarihi','<input type="date" data-f="tSozlesme" value="'+esc(F.tSozlesme)+'">'))+
     field('<span>Teslim tarihi</span>','<input type="date" data-f="date" value="'+esc(F.date)+'" max="'+todayISO()+'">'+dchips(F))+
     field('Evrak düzenleme tarihi','<input type="date" data-f="evrak" value="'+esc(F.evrak||F.date)+'">')+
     field('Not (isteğe bağlı)','<input type="text" data-f="note" autocomplete="off" value="'+esc(F.note||'')+'">')+field('Yapan personel (isteğe bağlı)',staffChips(F.byIds,F.byRaw,F.byRawOn));
@@ -1530,20 +1535,21 @@ function sheetTeslim(s,seg){
 }
 /* tutanak anlık görüntüsü: yazdırıldığı andaki bilgiler ve kantar değerleri */
 function tutSnapFor(mv,p,kant,inf){
-  return {prod:p.id,kind:'teslim',set:tutMerge(p,inf),date:mv.date,evrak:mv.evrak||mv.date,unit:p.unit,qty:mv.qty,kg:kant?kant.kg:null,kd:kant?kant.date:null,brut:kant&&kant.brut!=null?kant.brut:null,amb:kant&&kant.amb!=null?kant.amb:null,adet:!(p.kg>0)};
+  return {prod:p.id,kind:'teslim',set:tutMerge(p,inf),date:mv.date,evrak:mv.evrak||mv.date,unit:p.unit,qty:mv.qty,kg:kant?kant.kg:null,kd:kant?kant.date:null,brut:kant&&kant.brut!=null?kant.brut:null,amb:kant&&kant.amb!=null?kant.amb:null,adet:!(p.kg>0),satin:mv.satin||null};
 }
 /* mode: 'draft' (taslak), 'print' (taslak kaydet + tutanağı aç), 'done' (tamamla, stoğa ekle) */
 function tutTeslimSave(mode){
   var s=U.sheet;if(!s||s.kind!=='move')return;
   var F=s.f,p=P(F.productId);if(!p||p.multi)return;
   var str=function(x){return String(x==null?'':x).trim()};
-  var inf={firma:str(F.tFirma),kisa:str(F.tKisa),ihale:str(F.tIhale),ihaleAdi:str(F.tIhaleAdi),sozlesme:str(F.tSozlesme)};
+  var dog=F.satin==='dogrudan';
+  var inf={firma:str(F.tFirma),kisa:str(F.tKisa),ihale:dog?'':str(F.tIhale),ihaleAdi:dog?'':str(F.tIhaleAdi),sozlesme:dog?'':str(F.tSozlesme)};
   if(mode!=='draft'){
-    if(!inf.firma)return err('Firma adını girin.');
+    if(!inf.firma)return err(dog?'Satıcı firma adını girin.':'Firma adını girin.');
     if(!inf.kisa)return err('Kısa adı girin.');
-    if(!inf.ihale)return err('İhale kayıt numarasını girin.');
-    if(!inf.ihaleAdi)return err('İhale adını girin.');
-    if(!/^\d{4}-\d{2}-\d{2}$/.test(inf.sozlesme))return err('Sözleşme tarihini girin.');
+    if(!dog&&!inf.ihale)return err('İhale kayıt numarasını girin.');
+    if(!dog&&!inf.ihaleAdi)return err('İhale adını girin.');
+    if(!dog&&!/^\d{4}-\d{2}-\d{2}$/.test(inf.sozlesme))return err('Sözleşme tarihini girin.');
   }
   if(!F.date)return err('Teslim tarihini girin.');
   if(F.date>todayISO())return err('Tarih bugünden ileri olamaz.');
@@ -1573,7 +1579,7 @@ function tutTeslimSave(mode){
   if(F.evrakManual&&F.evrak)mv.evrak=F.evrak;else delete mv.evrak;
   if(kant)mv.kantar=kant;else delete mv.kantar;
   if(irs)mv.irs=irs;else delete mv.irs;
-  mv.tutInfo=inf;
+  mv.tutInfo=inf;if(dog)mv.satin='dogrudan';else delete mv.satin;
   applyBy(mv,F);
   if(edBefore!==null&&edBefore!==JSON.stringify([mv.date,mv.note||'',mv.qty,mv.kantar||null,mv.irs||null,prevM&&prevM.tutInfo?JSON.stringify(mv.tutInfo):'',identOf(mv)]))mv.eds=(prevM.eds||[]).concat([Date.now()]);
   var sn=null;
@@ -1584,7 +1590,7 @@ function tutTeslimSave(mode){
   var moves=S.moves.filter(function(x){return x.id!==mv.id}).concat(mv),v=validate(moves);
   if(v)return err(stockErr(v));
   var o=Object.assign({},tutSetOf(p.id));Object.keys(inf).forEach(function(k){if(inf[k])o[k]=inf[k]});
-  o.ts=Date.now();S.tutSet=S.tutSet||{};S.tutSet[p.id]=o;
+  o.ts=Date.now();if(!dog){S.tutSet=S.tutSet||{};S.tutSet[p.id]=o}
   S.moves=moves;U.lastType='alim';persist();if(typeof docsSync==='function')setTimeout(docsSync,300);
   if(mode==='print'){
     F.id=mv.id;F.draft=mv.draft;F.ask=false;F.err='';
@@ -1685,9 +1691,10 @@ function tutHtml(sn){
   }else{
     var lead=e(st.ihale)+(yil?' '+yil+' Yılı':'')+' ihale kayıt numaralı “'+e(st.ihaleAdi)+'” kapsamında ihaleye çıkılmıştır. İhale, '+e(st.firma)+' firması uhdesinde kalmış ve '+dtr(st.sozlesme)+' tarihinde sözleşmesi imzalanmıştır. ';
     var urun=e(st.urun||''),urunK=e(String(st.urun||'').toLocaleLowerCase('tr-TR'));
+    if(sn.satin==='dogrudan')lead=e(st.firma)+' firmasından doğrudan alım yoluyla alınmıştır. ';
     if(sn.adet){p.push(lead+'Bu kapsamda '+dtr(sn.date)+' tarihinde '+fmt(sn.qty)+' '+e(sn.unit||'')+' '+urun+' teslim alınmıştır.')}
     else if(st.mode==='kantar'){
-      p.push(lead+'Sözleşme kapsamında '+dS+' tarihinde sevkiyatı yapılan ekli kantar fişindeki miktar kadar '+urunK+' teslim alınmıştır.');
+      p.push(lead+(sn.satin==='dogrudan'?'':'Sözleşme kapsamında ')+dS+' tarihinde sevkiyatı yapılan ekli kantar fişindeki miktar kadar '+urunK+' teslim alınmıştır.');
       ek='<div class="ek"><p>Ek :</p><p>'+dS+' tarihli '+e(st.kantarAd||'Kantar Fişi')+'</p><p>('+kgS+' kg '+urunK+')</p>'+(sn.amb>0?'<p>Brüt '+fmt(sn.brut)+' kg - ambalaj darası '+fmt(sn.amb)+' kg</p>':'')+'</div>';
     }else p.push(lead+'Bu kapsamda '+dtr(sn.date)+' tarihinde '+kgS+'kg '+urun+' teslim alınmıştır.');
     sig=['Teslim Alan','Teslim Eden'];
@@ -2014,7 +2021,7 @@ function tutNameFor(rec,kind,role,ext){
 function tutArchiveOf(rec,kind){
   var sn=rec.tut&&rec.tut.snap,st=(sn&&sn.set)?sn.set:tutSetOf(kind==='ship'?'gaz':rec.productId);
   var clean=function(x){return String(x||'').replace(/[\/\\']/g,'-').trim()};
-  return [clean(tutProdName(rec,kind)),clean((st.ihale||'İhale no yok')+' · '+(st.kisa||st.firma||'Firma yok'))];
+  return [clean(tutProdName(rec,kind)),clean(((sn&&sn.satin==='dogrudan')?'Doğrudan alım':(st.ihale||'İhale no yok'))+' · '+(st.kisa||st.firma||'Firma yok'))];
 }
 function tutStore(rec,kind,blob,ext,mime,thumb,role){
   var id='t'+uid();
@@ -3343,6 +3350,7 @@ function sheetMoveInfo(s){
   var p=P(m.productId)||{name:'?',unit:'',multi:true},t=T[m.type];
   var sign=m.type==='alim'||(m.type==='duzeltme'&&m.to)?'+':m.type==='transfer'?'':'−';
   var rows=[['Tür',t.n],['Ürün',p.name],['Tarih',dtr(m.date)+(realTs(m)?' · girilme saati '+tm(m.ts):'')],['Miktar',sign+fmt(m.qty)+' '+p.unit+(p.kg>0?' · '+fmt(kgOf(p,m.qty))+' kg':'')]];
+  if(m.type==='alim'&&m.satin==='dogrudan'){rows.push(['Alım türü','Doğrudan alım']);if(m.tutInfo&&m.tutInfo.firma)rows.push(['Satıcı',m.tutInfo.firma])}
   if(byOf(m))rows.push(['Yapan personel',byOf(m)]);
   if(p.multi){
     if(m.type==='alim')rows.push(['Giriş konumu',lname(m.to)]);
@@ -3713,7 +3721,7 @@ function renderSheet(first){
 function closeSheet(){var s=U.sheet;if(s&&(s.kind==='dv'||s.kind==='tutview')&&s.back){U.sheet=s.back;renderSheet();return}U.sheet=null;renderSheet()}
 function err(msg){if(U.sheet)U.sheet.err=msg;var el=$('#f-err');if(el)el.textContent=msg}
 var toastT=null;
-var APP_VER='2026-12-17.69';
+var APP_VER='2026-12-17.71';
 var UNDO=null;
 function selbar(){
   try{
@@ -4088,6 +4096,7 @@ var ACT={
   qu:function(el){var F=U.sheet.f,p=P(F.productId),want=el.dataset.u==='kg'?'kg':'adet';if((F.qu==='kg')===(want==='kg'))return;
     function cv(x){var n=parseNum(x);if(isNaN(n)||!(n>0))return x;n=want==='kg'?n*p.kg:n/p.kg;return String(Math.round(n*100)/100).replace('.',',')}
     F.qty=cv(F.qty);if(F.count)F.count=cv(F.count);F.qu=want;UIP.qu=UIP.qu||{};UIP.qu[p.id]=want;saveUI();renderSheet();updateHint()},
+  satin:function(el){var F=U.sheet&&U.sheet.f;if(F){F.satin=el.dataset.k;renderSheet()}},
   dset:function(el){var F=U.sheet.f;F.date=el.dataset.dt;if(!F.evrakManual)F.evrak=F.date;renderSheet()},
   qopen:function(el){U.mod=el.dataset.p;var p=P(el.dataset.p);openMove();var F=U.sheet.f;F.productId=p.id;F.type=el.dataset.ty||'kullanim';F.from=S.locations[0].id;F.to=S.locations[0].id;if(el.dataset.q)F.qu='adet';F.qty=el.dataset.q?String(el.dataset.q).replace('.',','):'';if(el.dataset.dt)F.date=el.dataset.dt;renderSheet(true);updateHint();var qi=$('#f-qty');if(qi&&!qi.value)try{qi.focus()}catch(e){}},
   cloudsync:function(){if(!CLOUD.db)return toast('Drive ayarı yapılmamış');if(CLOUD.state==='giris')return cloudConnect();CLOUD.checked=false;CLOUD.busy=false;cloudCheck();toast('Eşitleniyor…')},
