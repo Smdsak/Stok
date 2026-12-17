@@ -1502,6 +1502,7 @@ function sheetTeslim(s,seg){
     field('<span>Teslim tarihi</span>','<input type="date" data-f="date" value="'+esc(F.date)+'" max="'+todayISO()+'">'+dchips(F))+
     field('Evrak düzenleme tarihi','<input type="date" data-f="evrak" value="'+esc(F.evrak||F.date)+'">')+
     field('Not (isteğe bağlı)','<input type="text" data-f="note" autocomplete="off" value="'+esc(F.note||'')+'">')+field('Yapan personel (isteğe bağlı)',staffChips(F.byIds,F.byRaw,F.byRawOn));
+  if(!(p.kg>0)&&!F.id)h+=field('Adet ('+esc(p.unit||'adet')+')','<input type="text" inputmode="decimal" data-f="qty" autocomplete="off" value="'+esc(F.qty||'')+'">');
   if(F.id){
     h+=kantarBlock(F,p);
     if(rec)h+=tutSection(rec,'move',{noPrint:true});
@@ -1542,7 +1543,7 @@ function tutTeslimSave(mode){
   if(irsNo!==''){irs=irs||{};irs.no=irsNo}
   if(mode==='done'){
     if(kr.keep)qty=prevM.qty;
-    else if(!kant)return err('1. tartım kilosunu girin.');
+    else if(!kant&&p.kg>0)return err('1. tartım kilosunu girin.');
     else if(p.kg>0){
       qty=Math.round(kant.kg/p.kg*1000)/1000;
       if(!(qty>0))return err('Net '+fmt(kant.kg)+' kg, '+p.unit+' cinsinden sıfır çıkıyor. Tartımları kontrol edin.');
@@ -3698,7 +3699,7 @@ function renderSheet(first){
 function closeSheet(){var s=U.sheet;if(s&&(s.kind==='dv'||s.kind==='tutview')&&s.back){U.sheet=s.back;renderSheet();return}U.sheet=null;renderSheet()}
 function err(msg){if(U.sheet)U.sheet.err=msg;var el=$('#f-err');if(el)el.textContent=msg}
 var toastT=null;
-var APP_VER='2026-12-17.66';
+var APP_VER='2026-12-17.67';
 var UNDO=null;
 function selbar(){
   try{
