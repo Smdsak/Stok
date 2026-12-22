@@ -774,7 +774,7 @@ function fresh(withSample){
   return {v:2,
     products:[],
     locations:[].map(function(n,i){return {id:'l'+(i+1),name:n}}),
-    moves:sd.moves,cyl:sd.cyl,ships:sd.ships,sample:!!withSample,tesis:'',lastBackup:null,gazAlert:3,gazLog:[],shipDrafts:[],borc:[]};
+    moves:sd.moves,cyl:sd.cyl,ships:sd.ships,sample:!!withSample,tesis:'',lastBackup:null,gazAlert:3,gazLog:[],shipDrafts:[]};
 }
 function fromExcel(){
   var s=fresh(false);
@@ -1000,7 +1000,7 @@ function loadRemote(d,at,msg){
   if(!safeData(d)){toast('Drive verisi geçersiz; yüklenmedi');return}
   snapshot('Drive\'dan yüklemeden önce');
   var h0=hashOf(JSON.stringify(d));
-  S=keepStaff(d,S);if(!Array.isArray(S.borc))S.borc=[];if(!Array.isArray(S.gazLog))S.gazLog=[];if(!Array.isArray(S.shipDrafts))S.shipDrafts=[];if(!S.tutSet)S.tutSet={};borcMigrate();persist();saveBase(S);
+  S=keepStaff(d,S);if(!Array.isArray(S.gazLog))S.gazLog=[];if(!Array.isArray(S.shipDrafts))S.shipDrafts=[];if(!S.tutSet)S.tutSet={};persist();saveBase(S);
   if(hashOf(JSON.stringify(S))===h0)setHash(h0);
   cloudSetAt(at);CLOUD.at=at;CLOUD.ok=true;CLOUD.state='hazir';if(hashOf(JSON.stringify(S))!==h0)setTimeout(function(){cloudSchedule(0)},0);
   if(!U.sheet)render();if(msg)toast(msg);
@@ -1043,12 +1043,11 @@ function mergeData(loc,rem,syncedAt){
     r.items=Array.isArray(r.items)?r.items:[];
     (l.items||[]).forEach(function(li){var ri=r.items.find(function(x){return x.cid===li.cid});if(!ri)r.items.push(li);else if(li.kg!=null&&ri.kg==null)ri.kg=li.kg});
   };
-  ['moves','ships','shipDrafts','gazLog','borc','cyl','products','locations','staff'].forEach(function(k){if(!Array.isArray(d[k]))d[k]=[]});
+  ['moves','ships','shipDrafts','gazLog','cyl','products','locations','staff'].forEach(function(k){if(!Array.isArray(d[k]))d[k]=[]});
   if(!Array.isArray(d.moves))d.moves=[];
   var mi=at(d.moves);(loc.moves||[]).forEach(function(m){if(!m||!m.id||dead(m.id))return;if(mi[m.id]!==undefined){mergeTut(d.moves[mi[m.id]],m);return}if((m.ts||0)>syncedAt)d.moves.push(m)});
   var si=at(d.ships);(loc.ships||[]).forEach(function(x){if(!x||!x.id||dead(x.id))return;if(si[x.id]!==undefined){mergeTut(d.ships[si[x.id]],x);return}if((x.ts||0)>syncedAt)d.ships.push(x)});
   var di=at(d.shipDrafts);(loc.shipDrafts||[]).forEach(function(x){if(!x||!x.id||dead(x.id))return;if(di[x.id]!==undefined){var r=d.shipDrafts[di[x.id]];mergeTut(r,x);mergeItems(r,x);return}if((x.ts||0)>syncedAt)d.shipDrafts.push(x)});
-  var bo=at(d.borc);(loc.borc||[]).forEach(function(x){if(!x||!x.id||dead(x.id))return;if(bo[x.id]===undefined)d.borc.push(x)});d.borc=d.borc.filter(function(x){return !dead(x.id)});
   var gi=at(d.gazLog);(loc.gazLog||[]).forEach(function(x){if(!x||!x.id||dead(x.id)||/^gz\d+$/.test(x.id))return;if(gi[x.id]===undefined)d.gazLog.push(x)});
   var ci=at(d.cyl);(loc.cyl||[]).forEach(function(x){if(!x||!x.id||dead(x.id))return;if(ci[x.id]===undefined){d.cyl.push(x);return}var r=d.cyl[ci[x.id]];if((x.sts||0)>(r.sts||0))d.cyl[ci[x.id]]=JSON.parse(JSON.stringify(x))});
   d.moves=d.moves.filter(function(x){return !dead(x.id)});
@@ -1141,7 +1140,7 @@ function divergeSet(r){
 function acctRebind(){
   snapshot('Hesap değişmeden önce');
   var f=fresh(false);
-  ['products','locations','moves','cyl','ships','gazLog','shipDrafts','borc','tesis','lastBackup','sample'].forEach(function(k){S[k]=f[k]});
+  ['products','locations','moves','cyl','ships','gazLog','shipDrafts','tesis','lastBackup','sample'].forEach(function(k){S[k]=f[k]});
   S.staff=[];S.tutSet={};S.tomb={};S.ack={};
   lsSet(ACCTK,'');lsSet(MAILK,'');CLOUD.mail='';
   try{localStorage.removeItem(BASEK);localStorage.removeItem(DK)}catch(e){}
@@ -3119,7 +3118,6 @@ function render(){
   else if(U.mod==='gaz')body=U.tab==='ozet'?gazOzet():U.tab==='hareket'?gazHareket():gazRapor();
   else body=U.tab==='ozet'?viewOzet():U.tab==='hareket'?viewHareket():viewRapor();
   if(U.tab==='rapor'&&typeof tutListCard==='function')body='<div class="stack">'+tutListCard()+'</div>'+body;
-  if(U.tab==='rapor')body+='<section class="card" style="margin-top:14px"><button type="button" class="row" data-a="borcopen" style="width:100%"><span class="rt"><b>Firma borçları</b><span class="muted">Verilen ve geri alınan ürünler</span></span></button></section>';
   var key=U.tab+'|'+(U.tab==='panel'||U.tab==='ayar'?'':U.mod),cls=key!==U._k?' in':'';
   var dir=0;try{if(U._k&&cls){var pt=U._k.split('|'),TT=TABS.map(function(t){return t[0]}),ti=TT.indexOf(U.tab),pi=TT.indexOf(pt[0]);
     if(pt[0]!==U.tab&&ti>=0&&pi>=0)dir=ti>pi?1:-1;
@@ -3421,134 +3419,10 @@ function sheetRestore(s){
 function sheetText(s){
   return sheetFrame(s.title,'<p class="muted" style="font-size:13.5px;margin-bottom:10px">'+esc(s.msg)+'</p><div class="field"><textarea id="f-txt" readonly aria-label="Metin">'+esc(s.text)+'</textarea></div><div class="acts"><button type="button" class="btn pri" data-a="close">Kapat</button></div>');
 }
-/* Firma borçları: borç verme ve geri alma, ürün satırlarıyla. Her satır bir stok hareketidir (Düzeltme): borç verilen ürün stoktan düşer, geri alınan stoğa girer. Borç bilgisi hareketin üzerinde tutulur (move.borc). */
 /* Tutanakta bizden veren (teslim eden) personel: Ayarlar > Personel'de işaretlenir; S.tutSet.eden tutar. */
 function edenIds(){var a=S.tutSet&&S.tutSet.eden;return Array.isArray(a)?a.slice():(a?[a]:[])}
 function edenStaff(){var ids=edenIds();return (S.staff||[]).filter(function(x){return ids.indexOf(x.id)>=0})}
 function edenName(){return edenStaff().map(function(x){return x.name}).join(', ')}
-function edenNote(){var m=edenStaff();return '<p class="muted" style="font-size:13px;margin:-4px 0 12px">Tutanakta bizden veren: '+(m.length?m.map(function(x){return '<b>'+esc(x.name)+'</b>'}).join(', '):'seçilmemiş. Ayarlar > Personel bölümünden bir veya daha fazla kişiyi işaretleyin.')+'</p>'}
-function borcMoves(){return (S.moves||[]).filter(function(m){return m.borc&&!m.draft})}
-function borcRows(){
-  var o={};
-  borcMoves().forEach(function(m){var k=nameKey(m.borc.firm)+'|'+m.productId;if(!o[k])o[k]={firm:m.borc.firm,productId:m.productId,bal:0};o[k].bal+=(m.borc.k==='ver'?1:-1)*m.qty});
-  return Object.keys(o).map(function(k){return o[k]}).filter(function(r){return Math.abs(r.bal)>0.0001}).sort(function(a,b){return a.firm.localeCompare(b.firm,'tr')});
-}
-function borcAmt(m){var b=m.borc,p=P(m.productId)||{unit:''};return b.iu==='kg'?fmt(b.iq)+' kg':fmt(b.iq)+' '+p.unit}
-function borcFirstProd(){return (S.products[0]||{}).id||''}
-function openBorc(){U.sheet={kind:'borc',err:'',f:{}};renderSheet(true)}
-function openBorcForm(k){U.sheet={kind:'borcform',err:'',f:{kind:k,firm:'',person:'',date:todayISO(),note:'',lines:[{p:borcFirstProd(),q:'',u:'u'}]}};renderSheet(true)}
-function sheetBorc(s){
-  var rows=borcRows();
-  var list=rows.length?rows.map(function(r){var p=P(r.productId)||{name:'?',unit:''};return '<div class="hrow2" style="grid-template-columns:1fr auto"><span><b>'+esc(r.firm)+'</b><span class="muted" style="display:block;font-size:13px">'+esc(p.name)+' · '+(r.bal>0?'borçlu':'fazla iade')+'</span></span><b>'+fmt(Math.abs(r.bal))+' '+esc(p.unit||'')+'</b></div>'}).join(''):'<p class="muted" style="font-size:13.5px">Açık borç yok.</p>';
-  var hist=borcMoves().slice().sort(function(a,b){return (b.ts||0)-(a.ts||0)}).slice(0,40).map(function(m){var b=m.borc,p=P(m.productId)||{name:'?'};return '<button type="button" class="row" data-a="borcdet" data-id="'+esc(m.id)+'"><span class="rt"><b>'+esc(b.firm)+(b.person?' · '+esc(b.person):'')+'</b><span class="muted">'+esc(dtr(m.date))+' · '+esc(p.name)+' · '+esc(borcAmt(m))+'</span></span><b>'+(b.k==='ver'?'+':'−')+fmt(m.qty)+'</b></button>'}).join('');
-  return sheetFrame('Firma borçları','<p class="muted" style="font-size:13px;margin:0 0 12px">Borç verilen ürün stoktan düşer, geri alınan stoğa girer.</p>'+list+
-    '<div class="acts" style="margin-top:14px"><button type="button" class="btn" data-a="borcnew" data-k="al">Geri aldık</button><button type="button" class="btn pri" data-a="borcnew" data-k="ver">Borç verdik</button></div>'+
-    (hist?'<p class="lbl" style="margin:18px 0 6px">Hareketler</p><div class="list">'+hist+'</div>':'')+
-    '<div class="acts" style="margin-top:12px"><button type="button" class="btn" data-a="close">Kapat</button></div>');
-}
-function borcLine(ln,i,n){
-  var p=P(ln.p)||{unit:'',kg:0};
-  var opts=S.products.map(function(x){return '<option value="'+esc(x.id)+'"'+(x.id===ln.p?' selected':'')+'>'+esc(x.name)+'</option>'}).join('');
-  var uo='<option value="u"'+(ln.u!=='kg'||!(p.kg>0)?' selected':'')+'>'+esc(p.unit||'adet')+'</option>'+(p.kg>0?'<option value="kg"'+(ln.u==='kg'?' selected':'')+'>kilo</option>':'');
-  return field('Ürün'+(n>1?' '+(i+1):''),'<select data-bl="'+i+'" data-bk="p">'+opts+'</select>')+
-    field('Miktar'+(p.unit?' ('+esc(p.kg>0?'kilo ya da '+p.unit:p.unit)+')':''),'<input type="text" inputmode="decimal" autocomplete="off" placeholder="0" data-bl="'+i+'" data-bk="q" value="'+esc(ln.q||'')+'"><select data-bl="'+i+'" data-bk="u" style="margin-top:6px">'+uo+'</select>'+(n>1?'<button type="button" class="link" data-a="borcrm" data-i="'+i+'" style="margin-top:6px">Satırı kaldır</button>':''));
-}
-function sheetBorcForm(s){
-  var F=s.f,firms=[];borcMoves().forEach(function(m){if(firms.indexOf(m.borc.firm)<0)firms.push(m.borc.firm)});
-  var lines=(F.lines||[]).map(function(ln,i){return borcLine(ln,i,F.lines.length)}).join('');
-  return sheetFrame(F.kind==='ver'?'Borç verdik':'Geri aldık','<form id="sf" novalidate>'+
-    field('Firma','<input type="text" data-f="firm" autocomplete="off" list="bfirm" value="'+esc(F.firm)+'"><datalist id="bfirm">'+firms.map(function(x){return '<option value="'+esc(x)+'">'}).join('')+'</datalist>')+
-    field(F.kind==='ver'?'Teslim alan kişi (adı soyadı)':'Getiren kişi (isteğe bağlı)','<input type="text" data-f="person" autocomplete="off" value="'+esc(F.person)+'">')+(F.kind==='ver'?edenNote():'')+
-    field('Tarih','<input type="date" data-f="date" value="'+esc(F.date)+'" max="'+todayISO()+'">')+
-    lines+
-    '<div class="acts" style="margin-bottom:10px"><button type="button" class="btn" data-a="borcline">+ Ürün ekle</button></div>'+
-    field('Not (isteğe bağlı)','<input type="text" data-f="note" autocomplete="off" value="'+esc(F.note)+'">')+
-    errBox(s)+'<div class="acts"><button type="button" class="btn" data-a="close">İptal</button><button type="submit" class="btn pri">Kaydet</button></div></form>');
-}
-function saveBorc(){
-  var F=U.sheet.f,ver=F.kind==='ver',firm=String(F.firm||'').trim(),person=String(F.person||'').trim(),l0=S.locations[0].id;
-  if(!firm)return err('Firma adını girin.');
-  if(ver&&!person)return err('Teslim alan kişinin adını girin.');
-  if(!F.date)return err('Tarihi girin.');
-  if(F.date>todayISO())return err('Tarih bugünden ileri olamaz.');
-  var items=[],need={};
-  for(var i=0;i<F.lines.length;i++){
-    var ln=F.lines[i],p=P(ln.p);
-    if(!p)return err('Ürün seçin.');
-    var q=parseNum(ln.q);
-    if(!(q>0))return err('Miktarı girin.');
-    var kg=ln.u==='kg';
-    if(kg&&!(p.kg>0))return err(p.name+' için birim ağırlığı girilmemiş; kiloyla giremezsiniz.');
-    var units=kg?Math.round(q/p.kg*1000)/1000:q;
-    items.push({p:p,q:q,kg:kg,units:units});
-    need[p.id]=(need[p.id]||0)+units;
-  }
-  if(ver){
-    for(var pid in need){
-      var pp=P(pid),have=balances(pid)[l0]||0;
-      if(have+0.0001<need[pid])return err('Ana konumda yeterli stok yok: '+pp.name+' (mevcut '+fmt(have)+' '+pp.unit+').');
-    }
-  }
-  var gid='g'+uid(),note=String(F.note||'').trim();
-  if(!Array.isArray(S.moves))S.moves=[];
-  items.forEach(function(it,j){
-    S.moves.push({id:uid(),ts:Date.now()+j,date:F.date,type:'duzeltme',productId:it.p.id,qty:it.units,from:ver?l0:null,to:ver?null:l0,note:(ver?'Borç verildi · ':'Borç iadesi · ')+firm+(note?' · '+note:''),borc:{k:ver?'ver':'al',firm:firm,person:person,gid:gid,iq:it.q,iu:it.kg?'kg':'u',eden:edenName()}});
-  });
-  persist();
-  if(ver){render();borcTutanak(gid,{kind:'borc',err:'',f:{}});toast('Stoktan düşüldü');return}
-  U.sheet={kind:'borc',err:'',f:{}};renderSheet();render();toast('Stok güncellendi');
-}
-/* Teslim tutanağı: seçilen ürünlere göre doldurulur; yazdırma ve iPhone PDF'i mevcut tutanak akışından gelir. */
-function borcTutHtml(gid){
-  var ms=(S.moves||[]).filter(function(m){return m.borc&&m.borc.gid===gid&&m.borc.k==='ver'}).sort(function(a,b){return (a.ts||0)-(b.ts||0)});
-  if(!ms.length)return '';
-  var h0=ms[0].borc,d=String(ms[0].date||'').split('-'),dt=d.length===3?d[2]+'.'+d[1]+'.'+d[0]:'';
-  var rows=ms.map(function(m){var p=P(m.productId)||{name:'?',unit:''},b=m.borc;
-    var adet=b.iu==='kg'?fmt(b.iq)+' kg':fmt(b.iq)+' '+p.unit;
-    var acik=b.iu==='kg'?'('+fmt(m.qty)+' '+p.unit+')':'';
-    return '<tr><td>'+esc(p.name)+'</td><td>'+esc(adet)+'</td><td>'+esc(acik)+'</td></tr>'}).join('');
-  for(var j=ms.length;j<6;j++)rows+='<tr><td></td><td></td><td></td></tr>';
-  var kisi=esc(h0.person||'………………………'),tesis=esc(S.tesis||'………………………………'),eden=esc((h0.eden!=null)?h0.eden:edenName());
-  return '<div class="page"><h1>TUTANAK</h1>'+
-    '<p>'+esc(dt||'…/…/20…')+' tarihinde '+tesis+' mevcut stoğunda bulunan, tabloda cinsi, niteliği ve adedi belirtilen malzemeler, '+tesis+' adına '+kisi+' isimli personele teslim edilmiştir.</p>'+
-    '<p>İş bu tutanak tarafımızca imza altına alınmıştır.</p>'+
-    '<table class="tub"><thead><tr><th>Malzeme Adı</th><th>Adet</th><th>Açıklama</th></tr></thead><tbody>'+rows+'</tbody></table>'+
-    '<table class="sig"><tr><td><b>Teslim Eden</b><div class="fl">Adı Soyadı : '+eden+'</div><div class="fl">İmza:</div></td><td><b>Teslim Alan</b><div class="fl">Adı Soyadı : '+kisi+'</div><div class="fl">İmza:</div></td></tr></table></div>';
-}
-function borcTutanak(gid,back){
-  tutCss();
-  var h=borcTutHtml(gid);if(!h){toast('Tutanak bulunamadı');return}
-  var m=(S.moves||[]).find(function(x){return x.borc&&x.borc.gid===gid});
-  U.sheet={kind:'tutview',title:'Teslim tutanağı · '+(m?m.borc.firm:''),html:h,back:back||null};renderSheet(true);
-}
-function sheetBorcDet(s){
-  var m=(S.moves||[]).find(function(x){return x.id===s.id});
-  if(!m||!m.borc)return sheetFrame('Kayıt bulunamadı','<p class="muted">Bu kayıt silinmiş olabilir.</p><div class="acts"><button type="button" class="btn" data-a="close">Kapat</button></div>');
-  var b=m.borc,p=P(m.productId)||{name:'?',unit:''};
-  var rows=[['Durum',b.k==='ver'?'Borç verildi':'Geri alındı'],['Firma',b.firm],['Teslim alan',b.person||'—'],['Ürün',p.name],['Miktar',borcAmt(m)+(b.iu==='kg'?' ('+fmt(m.qty)+' '+p.unit+')':'')],['Tarih',dtr(m.date)],['Not',m.note||'—']];
-  return sheetFrame('Borç kaydı',rows.map(function(r){return '<div class="hrow2" style="grid-template-columns:110px 1fr"><span class="muted">'+esc(r[0])+'</span><b style="text-align:left">'+esc(r[1])+'</b></div>'}).join('')+
-    '<div class="acts" style="margin-top:14px;flex-wrap:wrap">'+(b.k==='ver'?'<button type="button" class="btn" data-a="borctut" data-g="'+esc(b.gid)+'">Tutanak</button>':'')+'<button type="button" class="btn" data-a="borcdoc" data-id="'+esc(m.id)+'">Belge ekle</button></div>'+
-    '<div class="acts" style="margin-top:8px"><button type="button" class="btn dng" data-a="borcdel" data-id="'+esc(m.id)+'">Sil</button><button type="button" class="btn" data-a="close">Kapat</button></div>');
-}
-function askBorcDel(id){var m=(S.moves||[]).find(function(x){return x.id===id});if(!m||!m.borc)return;U.sheet={kind:'confirm',title:'Kaydı sil',msg:m.borc.firm+' için bu kayıt silinsin mi? Stok buna göre güncellenir.',yes:'Evet, sil',act:'borcdelgo',ref:id};renderSheet(true)}
-function delBorcGo(){
-  var id=U.sheet&&U.sheet.ref;if(!id)return;
-  var snap=JSON.stringify(S);S.moves=(S.moves||[]).filter(function(m){return m.id!==id});tombAdd(id);
-  persist();U.sheet=null;renderSheet();render();toast('Kayıt silindi',snap);
-}
-/* Eski sürümdeki borç kayıtlarını (ayrı liste) stok hareketine çevirir; bir kez çalışır. */
-function borcMigrate(){
-  if(!Array.isArray(S.borc)||!S.borc.length)return;
-  var l0=S.locations[0].id;if(!Array.isArray(S.moves))S.moves=[];
-  S.borc.forEach(function(b){
-    if(!b||!P(b.productId)||!(b.qty>0)||S.moves.some(function(x){return x.id===b.id})||(S.tomb&&S.tomb[b.id]))return;
-    var ver=b.kind==='ver';
-    S.moves.push({id:b.id||uid(),ts:b.ts||Date.now(),date:b.date,type:'duzeltme',productId:b.productId,qty:b.qty,from:ver?l0:null,to:ver?null:l0,note:(ver?'Borç verildi · ':'Borç iadesi · ')+b.firm+(b.note?' · '+b.note:''),borc:{k:ver?'ver':'al',firm:b.firm,person:'',gid:b.gid||('g'+(b.id||uid())),iq:b.qty,iu:'u'}});
-  });
-  S.borc=[];persist();
-}
-document.addEventListener('input',function(e){var el=e.target;if(!el||!el.dataset||el.dataset.bl===undefined||!U.sheet||!U.sheet.f||!U.sheet.f.lines)return;var ln=U.sheet.f.lines[+el.dataset.bl];if(ln&&el.dataset.bk==='q')ln.q=el.value});
-document.addEventListener('change',function(e){var el=e.target;if(!el||!el.dataset||el.dataset.bl===undefined||!U.sheet||!U.sheet.f||!U.sheet.f.lines)return;var ln=U.sheet.f.lines[+el.dataset.bl];if(!ln)return;if(el.dataset.bk==='p'){ln.p=el.value;ln.u='u';renderSheet();return}if(el.dataset.bk==='u')ln.u=el.value});
 function sheetConfirm(s){
   return sheetFrame(s.title,'<p style="margin-bottom:16px">'+esc(s.msg)+'</p><div class="acts"><button type="button" class="btn" data-a="close">Vazgeç</button><button type="button" class="btn dng" data-a="'+s.act+'">'+esc(s.yes)+'</button></div>');
 }
@@ -3839,7 +3713,7 @@ function qeSubmit(){
   persist();U.sheet=null;renderSheet();render();toast(cnt+' kayıt eklendi',snap);
 }
 
-var SHEETS={dv:sheetDv,bk:sheetBk,staffprof:sheetStaffProf,tesis:sheetTesis,tutset:sheetTutSet,tutview:sheetTutView,qe:sheetQe,backup:sheetBackup,gazlog:sheetGazLog,borc:sheetBorc,borcform:sheetBorcForm,borcdet:sheetBorcDet,move:sheetMove,product:sheetProduct,loc:sheetLoc,cylAdd:sheetCylAdd,cylfix:sheetCylFix,staff:sheetStaff,cylUse:sheetCylUse,minfo:sheetMoveInfo,glinfo:sheetGlInfo,cyl:sheetCyl,gidis:sheetShip,donus:sheetShip,ship:sheetShipDetail,restore:sheetRestore,text:sheetText,confirm:sheetConfirm,alerts:sheetAlerts};
+var SHEETS={dv:sheetDv,bk:sheetBk,staffprof:sheetStaffProf,tesis:sheetTesis,tutset:sheetTutSet,tutview:sheetTutView,qe:sheetQe,backup:sheetBackup,gazlog:sheetGazLog,move:sheetMove,product:sheetProduct,loc:sheetLoc,cylAdd:sheetCylAdd,cylfix:sheetCylFix,staff:sheetStaff,cylUse:sheetCylUse,minfo:sheetMoveInfo,glinfo:sheetGlInfo,cyl:sheetCyl,gidis:sheetShip,donus:sheetShip,ship:sheetShipDetail,restore:sheetRestore,text:sheetText,confirm:sheetConfirm,alerts:sheetAlerts};
 
 function renderSheet(first){
   var L=$('#layer'),s=U.sheet,prev=0;
@@ -3854,7 +3728,7 @@ function renderSheet(first){
 function closeSheet(){var s=U.sheet;if(s&&(s.kind==='dv'||s.kind==='tutview')&&s.back){U.sheet=s.back;renderSheet();return}U.sheet=null;renderSheet()}
 function err(msg){if(U.sheet)U.sheet.err=msg;var el=$('#f-err');if(el)el.textContent=msg}
 var toastT=null;
-var APP_VER='2026-12-22.77';
+var APP_VER='2026-12-22.78';
 var UNDO=null;
 function selbar(){
   try{
@@ -3988,7 +3862,6 @@ function saveMove(){
   if(kant)mv.kantar=kant;
   if(irs)mv.irs=irs;
   if(prevM&&prevM.tut)mv.tut=prevM.tut;
-  if(prevM&&prevM.borc){mv.borc=Object.assign({},prevM.borc);if(mv.borc.iu!=='kg')mv.borc.iq=q}
   var moves=S.moves.filter(function(x){return x.id!==mv.id}).concat(mv),v=validate(moves);
   if(v)return err(stockErr(v));
   if(!F.id&&F.type==='kullanim'){
@@ -4278,15 +4151,6 @@ var ACT={
   csv:function(){var t=buildCsv();copyText(t).then(function(ok){if(ok)toast('Rapor kopyalandı');else showText('Raporu kopyala','Metni elle seçip kopyalayın.',t)})},
   prodedit:function(el){openProduct(el.dataset.id)},
   tesisedit:function(){U.sheet={kind:'tesis',f:{name:S.tesis||''},err:''};renderSheet(true)},
-  borcopen:function(){openBorc()},
-  borcnew:function(el){openBorcForm(el.dataset.k)},
-  borcdel:function(el){askBorcDel(el.dataset.id)},
-  borcdelgo:function(){delBorcGo()},
-  borcline:function(){var F=U.sheet&&U.sheet.f;if(!F)return;F.lines.push({p:borcFirstProd(),q:'',u:'u'});renderSheet()},
-  borcrm:function(el){var F=U.sheet&&U.sheet.f;if(!F)return;F.lines.splice(+el.dataset.i,1);if(!F.lines.length)F.lines.push({p:borcFirstProd(),q:'',u:'u'});renderSheet()},
-  borcdet:function(el){U.sheet={kind:'borcdet',id:el.dataset.id};renderSheet(true)},
-  borctut:function(el){borcTutanak(el.dataset.g,U.sheet)},
-  borcdoc:function(el){openMove(el.dataset.id)},
   prodnew:function(){openProduct(null)},
   delprod:function(){delProduct()},
   locedit:function(el){openLoc(el.dataset.id)},
@@ -4393,7 +4257,7 @@ document.addEventListener('change',function(e){
 });
 document.addEventListener('submit',function(e){
   e.preventDefault();var s=U.sheet;if(!s)return;
-  var h={tutset:saveTutSet,move:saveMove,product:saveProduct,loc:saveLoc,cylAdd:saveCylAdd,cylUse:saveCylUse,gidis:shipSubmit,donus:shipSubmit,restore:restoreGo,gazlog:saveGazLog,borcform:saveBorc,qe:qeSubmit,staff:saveStaff,tesis:saveTesis}[s.kind];if(h)h();
+  var h={tutset:saveTutSet,move:saveMove,product:saveProduct,loc:saveLoc,cylAdd:saveCylAdd,cylUse:saveCylUse,gidis:shipSubmit,donus:shipSubmit,restore:restoreGo,gazlog:saveGazLog,qe:qeSubmit,staff:saveStaff,tesis:saveTesis}[s.kind];if(h)h();
 });
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&CLOUD.db&&CLOUD.state==='hazir'&&!U.sheet){CLOUD.checked=false;cloudCheck()}});
 window.addEventListener('online',function(){if(CLOUD.db){CLOUD.state=CLOUD.token?'hazir':'giris';cloudSchedule(0)}});
@@ -4411,8 +4275,6 @@ UIP=loadUI();applyUI();
 S=load();
 var hadLocal=!!S;
 if(!S){S=fromExcel()}
-if(!Array.isArray(S.borc))S.borc=[];
-borcMigrate();
 if(!Array.isArray(S.gazLog))S.gazLog=[];if(!Array.isArray(S.shipDrafts))S.shipDrafts=[];
 if(typeof S.gazAlert!=='number')S.gazAlert=3;
 if(!Array.isArray(S.shipDrafts))S.shipDrafts=[];
