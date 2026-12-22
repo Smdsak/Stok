@@ -774,7 +774,7 @@ function fresh(withSample){
   return {v:2,
     products:[],
     locations:[].map(function(n,i){return {id:'l'+(i+1),name:n}}),
-    moves:sd.moves,cyl:sd.cyl,ships:sd.ships,sample:!!withSample,tesis:'',lastBackup:null,gazAlert:3,gazLog:[],shipDrafts:[]};
+    moves:sd.moves,cyl:sd.cyl,ships:sd.ships,sample:!!withSample,tesis:'',lastBackup:null,gazAlert:3,gazLog:[],shipDrafts:[],borc:[]};
 }
 function fromExcel(){
   var s=fresh(false);
@@ -1000,7 +1000,7 @@ function loadRemote(d,at,msg){
   if(!safeData(d)){toast('Drive verisi geçersiz; yüklenmedi');return}
   snapshot('Drive\'dan yüklemeden önce');
   var h0=hashOf(JSON.stringify(d));
-  S=keepStaff(d,S);if(!Array.isArray(S.gazLog))S.gazLog=[];if(!Array.isArray(S.shipDrafts))S.shipDrafts=[];if(!S.tutSet)S.tutSet={};persist();saveBase(S);
+  S=keepStaff(d,S);if(!Array.isArray(S.borc))S.borc=[];if(!Array.isArray(S.gazLog))S.gazLog=[];if(!Array.isArray(S.shipDrafts))S.shipDrafts=[];if(!S.tutSet)S.tutSet={};persist();saveBase(S);
   if(hashOf(JSON.stringify(S))===h0)setHash(h0);
   cloudSetAt(at);CLOUD.at=at;CLOUD.ok=true;CLOUD.state='hazir';if(hashOf(JSON.stringify(S))!==h0)setTimeout(function(){cloudSchedule(0)},0);
   if(!U.sheet)render();if(msg)toast(msg);
@@ -1043,11 +1043,12 @@ function mergeData(loc,rem,syncedAt){
     r.items=Array.isArray(r.items)?r.items:[];
     (l.items||[]).forEach(function(li){var ri=r.items.find(function(x){return x.cid===li.cid});if(!ri)r.items.push(li);else if(li.kg!=null&&ri.kg==null)ri.kg=li.kg});
   };
-  ['moves','ships','shipDrafts','gazLog','cyl','products','locations','staff'].forEach(function(k){if(!Array.isArray(d[k]))d[k]=[]});
+  ['moves','ships','shipDrafts','gazLog','borc','cyl','products','locations','staff'].forEach(function(k){if(!Array.isArray(d[k]))d[k]=[]});
   if(!Array.isArray(d.moves))d.moves=[];
   var mi=at(d.moves);(loc.moves||[]).forEach(function(m){if(!m||!m.id||dead(m.id))return;if(mi[m.id]!==undefined){mergeTut(d.moves[mi[m.id]],m);return}if((m.ts||0)>syncedAt)d.moves.push(m)});
   var si=at(d.ships);(loc.ships||[]).forEach(function(x){if(!x||!x.id||dead(x.id))return;if(si[x.id]!==undefined){mergeTut(d.ships[si[x.id]],x);return}if((x.ts||0)>syncedAt)d.ships.push(x)});
   var di=at(d.shipDrafts);(loc.shipDrafts||[]).forEach(function(x){if(!x||!x.id||dead(x.id))return;if(di[x.id]!==undefined){var r=d.shipDrafts[di[x.id]];mergeTut(r,x);mergeItems(r,x);return}if((x.ts||0)>syncedAt)d.shipDrafts.push(x)});
+  var bo=at(d.borc);(loc.borc||[]).forEach(function(x){if(!x||!x.id||dead(x.id))return;if(bo[x.id]===undefined)d.borc.push(x)});d.borc=d.borc.filter(function(x){return !dead(x.id)});
   var gi=at(d.gazLog);(loc.gazLog||[]).forEach(function(x){if(!x||!x.id||dead(x.id)||/^gz\d+$/.test(x.id))return;if(gi[x.id]===undefined)d.gazLog.push(x)});
   var ci=at(d.cyl);(loc.cyl||[]).forEach(function(x){if(!x||!x.id||dead(x.id))return;if(ci[x.id]===undefined){d.cyl.push(x);return}var r=d.cyl[ci[x.id]];if((x.sts||0)>(r.sts||0))d.cyl[ci[x.id]]=JSON.parse(JSON.stringify(x))});
   d.moves=d.moves.filter(function(x){return !dead(x.id)});
@@ -1140,7 +1141,7 @@ function divergeSet(r){
 function acctRebind(){
   snapshot('Hesap değişmeden önce');
   var f=fresh(false);
-  ['products','locations','moves','cyl','ships','gazLog','shipDrafts','tesis','lastBackup','sample'].forEach(function(k){S[k]=f[k]});
+  ['products','locations','moves','cyl','ships','gazLog','shipDrafts','borc','tesis','lastBackup','sample'].forEach(function(k){S[k]=f[k]});
   S.staff=[];S.tutSet={};S.tomb={};S.ack={};
   lsSet(ACCTK,'');lsSet(MAILK,'');CLOUD.mail='';
   try{localStorage.removeItem(BASEK);localStorage.removeItem(DK)}catch(e){}
@@ -3118,6 +3119,7 @@ function render(){
   else if(U.mod==='gaz')body=U.tab==='ozet'?gazOzet():U.tab==='hareket'?gazHareket():gazRapor();
   else body=U.tab==='ozet'?viewOzet():U.tab==='hareket'?viewHareket():viewRapor();
   if(U.tab==='rapor'&&typeof tutListCard==='function')body='<div class="stack">'+tutListCard()+'</div>'+body;
+  if(U.tab==='rapor')body+='<section class="card" style="margin-top:14px"><button type="button" class="row" data-a="borcopen" style="width:100%"><span class="rt"><b>Firma borçları</b><span class="muted">Verilen ve geri alınan ürünler</span></span></button></section>';
   var key=U.tab+'|'+(U.tab==='panel'||U.tab==='ayar'?'':U.mod),cls=key!==U._k?' in':'';
   var dir=0;try{if(U._k&&cls){var pt=U._k.split('|'),TT=TABS.map(function(t){return t[0]}),ti=TT.indexOf(U.tab),pi=TT.indexOf(pt[0]);
     if(pt[0]!==U.tab&&ti>=0&&pi>=0)dir=ti>pi?1:-1;
@@ -3418,6 +3420,48 @@ function sheetRestore(s){
 function sheetText(s){
   return sheetFrame(s.title,'<p class="muted" style="font-size:13.5px;margin-bottom:10px">'+esc(s.msg)+'</p><div class="field"><textarea id="f-txt" readonly aria-label="Metin">'+esc(s.text)+'</textarea></div><div class="acts"><button type="button" class="btn pri" data-a="close">Kapat</button></div>');
 }
+/* Firma borçları: verilen (ver) ve geri alınan (al) ürün miktarları. Stok hesabına girmez; yalnızca takip içindir. */
+function borcRows(){
+  var m={};
+  (S.borc||[]).forEach(function(b){var k=nameKey(b.firm)+'|'+b.productId;if(!m[k])m[k]={firm:b.firm,productId:b.productId,bal:0};m[k].bal+=(b.kind==='ver'?1:-1)*b.qty});
+  return Object.keys(m).map(function(k){return m[k]}).filter(function(r){return Math.abs(r.bal)>0.0001}).sort(function(a,b){return a.firm.localeCompare(b.firm,'tr')});
+}
+function openBorc(){U.sheet={kind:'borc',err:'',f:{}};renderSheet(true)}
+function openBorcForm(k){U.sheet={kind:'borcform',err:'',f:{kind:k,firm:'',productId:(S.products[0]||{}).id||'',qty:'',date:todayISO(),note:''}};renderSheet(true)}
+function sheetBorc(s){
+  var rows=borcRows();
+  var list=rows.length?rows.map(function(r){var p=P(r.productId)||{name:'?',unit:''};return '<div class="hrow2" style="grid-template-columns:1fr auto"><span><b>'+esc(r.firm)+'</b><span class="muted" style="display:block;font-size:13px">'+esc(p.name)+' · '+(r.bal>0?'borçlu':'fazla iade')+'</span></span><b>'+fmt(Math.abs(r.bal))+' '+esc(p.unit||'')+'</b></div>'}).join(''):'<p class="muted" style="font-size:13.5px">Açık borç yok.</p>';
+  var hist=(S.borc||[]).slice().sort(function(a,b){return a.ts<b.ts?1:a.ts>b.ts?-1:0}).slice(0,40).map(function(b){var p=P(b.productId)||{name:'?',unit:''};return '<button type="button" class="row" data-a="borcdel" data-id="'+esc(b.id)+'"><span class="rt"><b>'+esc(b.firm)+'</b><span class="muted">'+esc(dtr(b.date))+' · '+esc(p.name)+(b.note?' · '+esc(b.note):'')+'</span></span><b>'+(b.kind==='ver'?'+':'−')+fmt(b.qty)+'</b></button>'}).join('');
+  return sheetFrame('Firma borçları','<p class="muted" style="font-size:13px;margin:0 0 12px">Stok hesabına girmez.</p>'+list+
+    '<div class="acts" style="margin-top:14px"><button type="button" class="btn" data-a="borcnew" data-k="al">Geri aldık</button><button type="button" class="btn pri" data-a="borcnew" data-k="ver">Borç verdik</button></div>'+
+    (hist?'<p class="lbl" style="margin:18px 0 6px">Hareketler</p><div class="list">'+hist+'</div>':'')+
+    '<div class="acts" style="margin-top:12px"><button type="button" class="btn" data-a="close">Kapat</button></div>');
+}
+function sheetBorcForm(s){
+  var F=s.f,firms=[];(S.borc||[]).forEach(function(b){if(firms.indexOf(b.firm)<0)firms.push(b.firm)});
+  return sheetFrame(F.kind==='ver'?'Borç verdik':'Geri aldık','<form id="sf" novalidate>'+
+    field('Firma','<input type="text" data-f="firm" autocomplete="off" list="bfirm" value="'+esc(F.firm)+'"><datalist id="bfirm">'+firms.map(function(x){return '<option value="'+esc(x)+'">'}).join('')+'</datalist>')+
+    field('Ürün','<select data-f="productId">'+S.products.map(function(p){return '<option value="'+p.id+'"'+(p.id===F.productId?' selected':'')+'>'+esc(p.name)+'</option>'}).join('')+'</select>')+
+    field('Miktar ('+esc((P(F.productId)||{unit:''}).unit||'adet')+')','<input type="text" data-f="qty" inputmode="decimal" autocomplete="off" placeholder="0" value="'+esc(F.qty)+'">')+
+    field('<span>Tarih</span>','<input type="date" data-f="date" value="'+esc(F.date)+'" max="'+todayISO()+'">')+
+    field('Not (isteğe bağlı)','<input type="text" data-f="note" autocomplete="off" value="'+esc(F.note)+'">')+
+    errBox(s)+'<div class="acts"><button type="button" class="btn" data-a="close">İptal</button><button type="submit" class="btn pri">Kaydet</button></div></form>');
+}
+function saveBorc(){
+  var F=U.sheet.f,firm=String(F.firm||'').trim();if(!firm)return err('Firma adını girin.');
+  if(!P(F.productId))return err('Ürün seçin.');
+  var q=parseNum(F.qty);if(!(q>0))return err('Miktarı girin.');
+  if(!F.date)return err('Tarihi girin.');if(F.date>todayISO())return err('Tarih bugünden ileri olamaz.');
+  S.borc=S.borc||[];
+  S.borc.push({id:'b'+uid(),firm:firm,productId:F.productId,kind:F.kind==='ver'?'ver':'al',qty:q,date:F.date,note:String(F.note||'').trim(),ts:Date.now()});
+  persist();U.sheet={kind:'borc',err:'',f:{}};renderSheet();render();toast('Kaydedildi');
+}
+function askBorcDel(id){var b=(S.borc||[]).find(function(x){return x.id===id});if(!b)return;U.sheet={kind:'confirm',title:'Kaydı sil',msg:b.firm+' için bu kayıt silinsin mi? Stok etkilenmez.',yes:'Evet, sil',act:'borcdelgo',ref:id};renderSheet(true)}
+function delBorcGo(){
+  var id=U.sheet&&U.sheet.ref;if(!id)return;
+  var snap=JSON.stringify(S);S.borc=(S.borc||[]).filter(function(b){return b.id!==id});tombAdd(id);
+  persist();U.sheet=null;renderSheet();render();toast('Kayıt silindi',snap);
+}
 function sheetConfirm(s){
   return sheetFrame(s.title,'<p style="margin-bottom:16px">'+esc(s.msg)+'</p><div class="acts"><button type="button" class="btn" data-a="close">Vazgeç</button><button type="button" class="btn dng" data-a="'+s.act+'">'+esc(s.yes)+'</button></div>');
 }
@@ -3708,7 +3752,7 @@ function qeSubmit(){
   persist();U.sheet=null;renderSheet();render();toast(cnt+' kayıt eklendi',snap);
 }
 
-var SHEETS={dv:sheetDv,bk:sheetBk,staffprof:sheetStaffProf,tesis:sheetTesis,tutset:sheetTutSet,tutview:sheetTutView,qe:sheetQe,backup:sheetBackup,gazlog:sheetGazLog,move:sheetMove,product:sheetProduct,loc:sheetLoc,cylAdd:sheetCylAdd,cylfix:sheetCylFix,staff:sheetStaff,cylUse:sheetCylUse,minfo:sheetMoveInfo,glinfo:sheetGlInfo,cyl:sheetCyl,gidis:sheetShip,donus:sheetShip,ship:sheetShipDetail,restore:sheetRestore,text:sheetText,confirm:sheetConfirm,alerts:sheetAlerts};
+var SHEETS={dv:sheetDv,bk:sheetBk,staffprof:sheetStaffProf,tesis:sheetTesis,tutset:sheetTutSet,tutview:sheetTutView,qe:sheetQe,backup:sheetBackup,gazlog:sheetGazLog,borc:sheetBorc,borcform:sheetBorcForm,move:sheetMove,product:sheetProduct,loc:sheetLoc,cylAdd:sheetCylAdd,cylfix:sheetCylFix,staff:sheetStaff,cylUse:sheetCylUse,minfo:sheetMoveInfo,glinfo:sheetGlInfo,cyl:sheetCyl,gidis:sheetShip,donus:sheetShip,ship:sheetShipDetail,restore:sheetRestore,text:sheetText,confirm:sheetConfirm,alerts:sheetAlerts};
 
 function renderSheet(first){
   var L=$('#layer'),s=U.sheet,prev=0;
@@ -3723,7 +3767,7 @@ function renderSheet(first){
 function closeSheet(){var s=U.sheet;if(s&&(s.kind==='dv'||s.kind==='tutview')&&s.back){U.sheet=s.back;renderSheet();return}U.sheet=null;renderSheet()}
 function err(msg){if(U.sheet)U.sheet.err=msg;var el=$('#f-err');if(el)el.textContent=msg}
 var toastT=null;
-var APP_VER='2026-12-18.74';
+var APP_VER='2026-12-22.75';
 var UNDO=null;
 function selbar(){
   try{
@@ -4146,6 +4190,10 @@ var ACT={
   csv:function(){var t=buildCsv();copyText(t).then(function(ok){if(ok)toast('Rapor kopyalandı');else showText('Raporu kopyala','Metni elle seçip kopyalayın.',t)})},
   prodedit:function(el){openProduct(el.dataset.id)},
   tesisedit:function(){U.sheet={kind:'tesis',f:{name:S.tesis||''},err:''};renderSheet(true)},
+  borcopen:function(){openBorc()},
+  borcnew:function(el){openBorcForm(el.dataset.k)},
+  borcdel:function(el){askBorcDel(el.dataset.id)},
+  borcdelgo:function(){delBorcGo()},
   prodnew:function(){openProduct(null)},
   delprod:function(){delProduct()},
   locedit:function(el){openLoc(el.dataset.id)},
@@ -4251,7 +4299,7 @@ document.addEventListener('change',function(e){
 });
 document.addEventListener('submit',function(e){
   e.preventDefault();var s=U.sheet;if(!s)return;
-  var h={tutset:saveTutSet,move:saveMove,product:saveProduct,loc:saveLoc,cylAdd:saveCylAdd,cylUse:saveCylUse,gidis:shipSubmit,donus:shipSubmit,restore:restoreGo,gazlog:saveGazLog,qe:qeSubmit,staff:saveStaff,tesis:saveTesis}[s.kind];if(h)h();
+  var h={tutset:saveTutSet,move:saveMove,product:saveProduct,loc:saveLoc,cylAdd:saveCylAdd,cylUse:saveCylUse,gidis:shipSubmit,donus:shipSubmit,restore:restoreGo,gazlog:saveGazLog,borcform:saveBorc,qe:qeSubmit,staff:saveStaff,tesis:saveTesis}[s.kind];if(h)h();
 });
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&CLOUD.db&&CLOUD.state==='hazir'&&!U.sheet){CLOUD.checked=false;cloudCheck()}});
 window.addEventListener('online',function(){if(CLOUD.db){CLOUD.state=CLOUD.token?'hazir':'giris';cloudSchedule(0)}});
@@ -4269,6 +4317,7 @@ UIP=loadUI();applyUI();
 S=load();
 var hadLocal=!!S;
 if(!S){S=fromExcel()}
+if(!Array.isArray(S.borc))S.borc=[];
 if(!Array.isArray(S.gazLog))S.gazLog=[];if(!Array.isArray(S.shipDrafts))S.shipDrafts=[];
 if(typeof S.gazAlert!=='number')S.gazAlert=3;
 if(!Array.isArray(S.shipDrafts))S.shipDrafts=[];
