@@ -1669,11 +1669,11 @@ function tutTubeHtml(sn){
     h+='<tr><td>'+(i+1)+'</td><td>'+(t.serial?esc(t.serial):'')+'</td><td>'+(t.kg!=null?fmtKg(t.kg):'')+'</td></tr>'}
   return h+'<tr><td colspan="2"><b>Toplam</b></td><td>'+(any&&sn.tubes.length===rows&&sn.tubes.every(function(t){return t.kg!=null})?'<b>'+fmtKg(tot)+'</b>':'')+'</td></tr></table>';
 }
-function tutSigHtml(l,r){
+function tutSigHtml(l,r,lAd){
   var L=['Ad Soyad','Unvan','İmza'],R=['Ad Soyad','Tel','Araç Plakası','İmza'];
   var c=function(a,i){return a[i]?'<div class="fl">'+esc(a[i])+' : <span class="ln"></span></div>':''};
   var h='<table class="sig"><tr><td><b>'+esc(l)+'</b></td><td><b>'+esc(r)+'</b></td></tr>';
-  for(var i=0;i<R.length;i++)h+='<tr><td>'+c(L,i)+'</td><td>'+c(R,i)+'</td></tr>';
+  for(var i=0;i<R.length;i++)h+='<tr><td>'+(i===0&&lAd?'<div class="fl">Ad Soyad : <b>'+esc(lAd)+'</b></div>':c(L,i))+'</td><td>'+c(R,i)+'</td></tr>';
   return h+'</table>';
 }
 function tutTitle(sn){
@@ -1703,7 +1703,7 @@ function tutHtml(sn){
   return '<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+e(tutTitle(sn))+'</title><style>'+TUT_CSS+'</style></head><body>'+
     '<div class="bar no-print"><button type="button" onclick="window.print()">Yazdır / PDF olarak kaydet</button></div>'+
     '<div class="page"><h1>TUTANAKTIR</h1><p class="evrak">Evrak düzenleme tarihi: '+dtr(sn.evrak||sn.date)+'</p>'+p.map(function(t){return '<p>'+t+'</p>'}).join('')+tbl+
-    '<p>İş bu tutanak 1 (bir) nüsha olarak hazırlanmış ve imza altına alınmıştır.</p>'+tutSigHtml(sig[0],sig[1])+ek+'</div></body></html>';
+    '<p>İş bu tutanak 1 (bir) nüsha olarak hazırlanmış ve imza altına alınmıştır.</p>'+tutSigHtml(sig[0],sig[1],sig[0]==='Teslim Eden'?edenName():'')+ek+'</div></body></html>';
 }
 /* tutanak uygulama içinde açılır (önizleme); PDF/yazdırma için ayrı sekme */
 function tutView(sn,back){
@@ -3286,7 +3286,8 @@ function sheetStaffProf(s){
   var seen={};items=items.filter(function(i){if(seen[i.k])return false;seen[i.k]=1;return true});
   items.sort(function(a,b){return a.d<b.d?1:a.d>b.d?-1:b.t-a.t});
   var body='<p class="muted" style="font-size:13.5px;margin:0 0 10px">'+(m.active?'Aktif':'Ayrılmış')+' · '+items.length+' kayıt</p>'+(items.length?'<div class="list">'+items.map(function(i){return i.h}).join('')+'</div>':'<p class="muted" style="font-size:14px">Bu personelin kayıtlı hareketi yok.</p>');
-  return sheetFrame(m.name,body+'<div class="acts" style="margin-top:12px"><button type="button" class="btn" data-a="staffedit" data-id="'+m.id+'">Düzenle</button></div>');
+  var on=edenIds().indexOf(m.id)>=0;
+  return sheetFrame(m.name,body+'<div class="acts" style="margin-top:12px;flex-wrap:wrap"><button type="button" class="btn'+(on?' pri':'')+'" data-a="edentog" data-id="'+m.id+'" aria-pressed="'+on+'">'+(on?'Tutanakta bizden veren (işaretli)':'Tutanakta bizden veren olarak işaretle')+'</button><button type="button" class="btn" data-a="staffedit" data-id="'+m.id+'">Düzenle</button></div>');
 }
 function sheetCyl(s){
   var c=S.cyl.find(function(x){return x.id===s.id});if(!c)return '';
@@ -3421,6 +3422,11 @@ function sheetText(s){
   return sheetFrame(s.title,'<p class="muted" style="font-size:13.5px;margin-bottom:10px">'+esc(s.msg)+'</p><div class="field"><textarea id="f-txt" readonly aria-label="Metin">'+esc(s.text)+'</textarea></div><div class="acts"><button type="button" class="btn pri" data-a="close">Kapat</button></div>');
 }
 /* Firma borçları: borç verme ve geri alma, ürün satırlarıyla. Her satır bir stok hareketidir (Düzeltme): borç verilen ürün stoktan düşer, geri alınan stoğa girer. Borç bilgisi hareketin üzerinde tutulur (move.borc). */
+/* Tutanakta bizden veren (teslim eden) personel: Ayarlar > Personel'de işaretlenir; S.tutSet.eden tutar. */
+function edenIds(){var a=S.tutSet&&S.tutSet.eden;return Array.isArray(a)?a.slice():(a?[a]:[])}
+function edenStaff(){var ids=edenIds();return (S.staff||[]).filter(function(x){return ids.indexOf(x.id)>=0})}
+function edenName(){return edenStaff().map(function(x){return x.name}).join(', ')}
+function edenNote(){var m=edenStaff();return '<p class="muted" style="font-size:13px;margin:-4px 0 12px">Tutanakta bizden veren: '+(m.length?m.map(function(x){return '<b>'+esc(x.name)+'</b>'}).join(', '):'seçilmemiş. Ayarlar > Personel bölümünden bir veya daha fazla kişiyi işaretleyin.')+'</p>'}
 function borcMoves(){return (S.moves||[]).filter(function(m){return m.borc&&!m.draft})}
 function borcRows(){
   var o={};
@@ -3452,7 +3458,7 @@ function sheetBorcForm(s){
   var lines=(F.lines||[]).map(function(ln,i){return borcLine(ln,i,F.lines.length)}).join('');
   return sheetFrame(F.kind==='ver'?'Borç verdik':'Geri aldık','<form id="sf" novalidate>'+
     field('Firma','<input type="text" data-f="firm" autocomplete="off" list="bfirm" value="'+esc(F.firm)+'"><datalist id="bfirm">'+firms.map(function(x){return '<option value="'+esc(x)+'">'}).join('')+'</datalist>')+
-    field(F.kind==='ver'?'Teslim alan kişi (adı soyadı)':'Getiren kişi (isteğe bağlı)','<input type="text" data-f="person" autocomplete="off" value="'+esc(F.person)+'">')+
+    field(F.kind==='ver'?'Teslim alan kişi (adı soyadı)':'Getiren kişi (isteğe bağlı)','<input type="text" data-f="person" autocomplete="off" value="'+esc(F.person)+'">')+(F.kind==='ver'?edenNote():'')+
     field('Tarih','<input type="date" data-f="date" value="'+esc(F.date)+'" max="'+todayISO()+'">')+
     lines+
     '<div class="acts" style="margin-bottom:10px"><button type="button" class="btn" data-a="borcline">+ Ürün ekle</button></div>'+
@@ -3486,7 +3492,7 @@ function saveBorc(){
   var gid='g'+uid(),note=String(F.note||'').trim();
   if(!Array.isArray(S.moves))S.moves=[];
   items.forEach(function(it,j){
-    S.moves.push({id:uid(),ts:Date.now()+j,date:F.date,type:'duzeltme',productId:it.p.id,qty:it.units,from:ver?l0:null,to:ver?null:l0,note:(ver?'Borç verildi · ':'Borç iadesi · ')+firm+(note?' · '+note:''),borc:{k:ver?'ver':'al',firm:firm,person:person,gid:gid,iq:it.q,iu:it.kg?'kg':'u'}});
+    S.moves.push({id:uid(),ts:Date.now()+j,date:F.date,type:'duzeltme',productId:it.p.id,qty:it.units,from:ver?l0:null,to:ver?null:l0,note:(ver?'Borç verildi · ':'Borç iadesi · ')+firm+(note?' · '+note:''),borc:{k:ver?'ver':'al',firm:firm,person:person,gid:gid,iq:it.q,iu:it.kg?'kg':'u',eden:edenName()}});
   });
   persist();
   if(ver){render();borcTutanak(gid,{kind:'borc',err:'',f:{}});toast('Stoktan düşüldü');return}
@@ -3502,12 +3508,12 @@ function borcTutHtml(gid){
     var acik=b.iu==='kg'?'('+fmt(m.qty)+' '+p.unit+')':'';
     return '<tr><td>'+esc(p.name)+'</td><td>'+esc(adet)+'</td><td>'+esc(acik)+'</td></tr>'}).join('');
   for(var j=ms.length;j<6;j++)rows+='<tr><td></td><td></td><td></td></tr>';
-  var kisi=esc(h0.person||'………………………');
+  var kisi=esc(h0.person||'………………………'),tesis=esc(S.tesis||'………………………………'),eden=esc((h0.eden!=null)?h0.eden:edenName());
   return '<div class="page"><h1>TUTANAK</h1>'+
-    '<p>'+esc(dt||'…/…/20…')+' tarihinde '+esc(S.tesis||'………………………………')+' mevcut stoğunda bulunan, tabloda cinsi, niteliği ve adedi belirtilen malzemeler, '+esc(h0.firm)+' adına '+kisi+' isimli personele teslim edilmiştir.</p>'+
+    '<p>'+esc(dt||'…/…/20…')+' tarihinde '+tesis+' mevcut stoğunda bulunan, tabloda cinsi, niteliği ve adedi belirtilen malzemeler, '+tesis+' adına '+kisi+' isimli personele teslim edilmiştir.</p>'+
     '<p>İş bu tutanak tarafımızca imza altına alınmıştır.</p>'+
     '<table class="tub"><thead><tr><th>Malzeme Adı</th><th>Adet</th><th>Açıklama</th></tr></thead><tbody>'+rows+'</tbody></table>'+
-    '<table class="sig"><tr><td><b>Teslim Eden</b><div class="fl">Adı Soyadı :</div><div class="fl">İmza:</div></td><td><b>Teslim Alan</b><div class="fl">Adı Soyadı : '+kisi+'</div><div class="fl">İmza:</div></td></tr></table></div>';
+    '<table class="sig"><tr><td><b>Teslim Eden</b><div class="fl">Adı Soyadı : '+eden+'</div><div class="fl">İmza:</div></td><td><b>Teslim Alan</b><div class="fl">Adı Soyadı : '+kisi+'</div><div class="fl">İmza:</div></td></tr></table></div>';
 }
 function borcTutanak(gid,back){
   tutCss();
@@ -3848,7 +3854,7 @@ function renderSheet(first){
 function closeSheet(){var s=U.sheet;if(s&&(s.kind==='dv'||s.kind==='tutview')&&s.back){U.sheet=s.back;renderSheet();return}U.sheet=null;renderSheet()}
 function err(msg){if(U.sheet)U.sheet.err=msg;var el=$('#f-err');if(el)el.textContent=msg}
 var toastT=null;
-var APP_VER='2026-12-22.76';
+var APP_VER='2026-12-22.77';
 var UNDO=null;
 function selbar(){
   try{
@@ -4306,6 +4312,7 @@ var ACT={
   bytog:function(el){var F=U.sheet&&U.sheet.f;if(!F)return;F.byIds=(F.byIds||[]).slice();var id=el.dataset.id,i=F.byIds.indexOf(id);if(i>=0)F.byIds.splice(i,1);else F.byIds.push(id);renderSheet(true)},
   bytograw:function(){var F=U.sheet&&U.sheet.f;if(!F)return;F.byRawOn=!F.byRawOn;renderSheet(true)},
   staffprof:function(el){U.sheet={kind:'staffprof',id:el.dataset.id,err:''};renderSheet(true)},
+  edentog:function(el){if(!S.tutSet)S.tutSet={};var id=el.dataset.id,ids=edenIds(),i=ids.indexOf(id);if(i>=0)ids.splice(i,1);else ids.push(id);S.tutSet.eden=ids;persist();renderSheet();render();toast(i>=0?'İşaret kaldırıldı':'Tutanaklarda bu kişi bizden veren olarak yazılacak')},
   staffadd:function(){U.sheet={kind:'staff',f:{id:null,name:'',active:true},err:''};renderSheet(true)},
   staffedit:function(el){var m=(S.staff||[]).find(function(x){return x.id===el.dataset.id});if(!m)return;U.sheet={kind:'staff',f:{id:m.id,name:m.name,active:m.active},err:''};renderSheet(true)},
   stafftog:function(){var m=(S.staff||[]).find(function(x){return x.id===U.sheet.f.id});if(!m)return;if(!m.active&&(S.staff||[]).some(function(x){return x.active&&x.id!==m.id&&x.name.toLocaleUpperCase('tr-TR')===m.name.toLocaleUpperCase('tr-TR')})){toast('Bu isim aktif listede zaten var, önce o kaydı düzeltin.');return}m.active=!m.active;m.au=Date.now();persist();U.sheet=null;renderSheet();render();toast(m.name+(m.active?' yeniden aktif':' listeden çıkarıldı'))},
